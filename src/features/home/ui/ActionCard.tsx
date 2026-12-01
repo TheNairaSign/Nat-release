@@ -138,11 +138,20 @@ export function Chip({
   );
 }
 
-/** The row scrolls to the card's edge; the first chip starts 25pt in, 12pt apart. */
+/**
+ * The row scrolls to the card's edge; the first chip starts 25pt in, 12pt apart.
+ *
+ * It sits inside the card carousel, another horizontal scroller. On Android the outer one
+ * takes every sideways swipe unless the inner one has nested scrolling on: then the
+ * carousel leaves a touch that lands on the chips to them (ReactHorizontalScrollView
+ * `findDeepestScrollViewForMotionEvent`), as web's `chipGestureRef` locks the carousel.
+ */
 export function ChipRow({ children }: { children: ReactNode }) {
   return (
     <ScrollView
+      testID="home-chip-row"
       horizontal
+      nestedScrollEnabled
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 25, gap: 12, alignItems: 'center' }}
     >
