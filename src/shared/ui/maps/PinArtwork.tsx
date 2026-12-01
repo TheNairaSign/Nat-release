@@ -16,12 +16,9 @@ import { HarvestGlyph } from '@/shared/ui/icons/HarvestGlyph';
 import { MaterialGlyph } from '@/shared/ui/icons/materialGlyphRegistry';
 
 /**
- * One map pin as a picture the map itself can draw (a Mapbox symbol image), so pins move
- * with the map instead of trailing it as views laid over the top.
- *
- * The map turns this view into a bitmap. On Android that flattening drops view shadows
- * and rounded corners, so everything with a shape or a glow is drawn in SVG, which comes
- * through intact; only the glyph sits on top as a view, centred on the body.
+ * An event pin (Bamidele's XD pin: an orange circle with a crate, a rainbow when open),
+ * drawn in SVG so its shadow and gradient come through the same on both platforms. The
+ * glyph sits on top as a view, centred on the body.
  */
 
 /** The rainbow of the open event pin, as XD's angular gradient lists it. */

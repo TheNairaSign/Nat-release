@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
 import Mapbox from '@rnmapbox/maps';
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { MarkerSpec } from '@/core/where';
 import { getEnv } from '@/shared/config/env';
-
-import { PinArtwork } from './PinArtwork';
 
 /** Room around each marker for its glow and badge; see the MarkerView note. */
 const MARKER_BLEED = 24;
@@ -23,37 +20,84 @@ export type MapMarker = {
   lat: number;
   lng: number;
   selected: boolean;
-  /** With `pinLayer`: the name of the pin picture this marker uses. */
-  icon?: string;
 };
-
-/** A map style expression (zoom-driven icon size). */
-type StyleExpression = readonly unknown[];
 
 /**
- * Pins drawn by the map itself: each distinct pin is a picture (a symbol image) and a
- * native layer places them, so they stay glued to the map while it pans and zooms.
- * Without it, markers are views laid over the map, which trail behind on a phone.
+ * For maps with many points (Where loads up to 2000): every point is a small dot the map
+ * draws itself, and only the points in view get a full pin, as a view over the map.
+ *
+ * Pins used to be pictures the map drew (symbol images made from views). rnmapbox takes
+ * that picture as soon as the pin view is sized, before what's inside it is laid out, and
+ * never attaches the view, so remote icons never load: on phones most pins came out
+ * blank. Views always draw; keeping them to what's in view keeps the map quick.
  */
-export type PinLayer = {
-  /** Every distinct pin picture in use, drawn at its largest size. */
-  images: { name: string; spec: MarkerSpec }[];
-  /** Scale of a pin picture by zoom, for unselected and the open pin. */
-  iconSize: StyleExpression;
-  selectedIconSize: StyleExpression;
-  /** Below this zoom an unselected pin is a small dot. */
-  dotMaxZoom: number;
+export type MarkerCulling = {
+  /** Below this zoom only the open pin is a view; the rest stay dots. */
+  viewMinZoom: number;
+  /** The most pins drawn as views at once, nearest the middle of the map first. */
+  maxViews: number;
 };
 
-/** One pin picture. Redrawn once a remote URS icon has loaded into it. */
-const PinImage = memo(function PinImage({ name, spec }: { name: string; spec: MarkerSpec }) {
-  const ref = useRef<{ refresh: () => void } | null>(null);
-  return (
-    <Mapbox.Image name={name} ref={ref}>
-      <PinArtwork spec={spec} onGlyphLoad={() => ref.current?.refresh()} />
-    </Mapbox.Image>
-  );
-});
+type Region = {
+  ne: [number, number];
+  sw: [number, number];
+  center: [number, number];
+  zoom: number;
+};
+
+function inRegion(marker: MapMarker, region: Region): boolean {
+  const [east, north] = region.ne;
+  const [west, south] = region.sw;
+  if (marker.lat < south || marker.lat > north) return false;
+  // A box across the antimeridian has west > east.
+  return west <= east
+    ? marker.lng >= west && marker.lng <= east
+    : marker.lng >= west || marker.lng <= east;
+}
+
+/** Which markers get a full pin: the open ones always, then those in view, nearest first. */
+export function markersToDraw(
+  markers: MapMarker[],
+  region: Region,
+  culling: MarkerCulling,
+): Set<string> {
+  const ids = new Set(markers.filter((m) => m.selected).map((m) => m.id));
+  if (region.zoom < culling.viewMinZoom) return ids;
+  const [lng, lat] = region.center;
+  const near = markers
+    .filter((m) => !m.selected && inRegion(m, region))
+    .map((m) => ({ id: m.id, d: (m.lat - lat) ** 2 + (m.lng - lng) ** 2 }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, culling.maxViews);
+  for (const m of near) ids.add(m.id);
+  return ids;
+}
+
+/** Before the map reports where it is, when it's fitting a box: that box. */
+function regionOfFrame(frame: MapFrame): Region {
+  const [east, north] = frame.ne;
+  const [west, south] = frame.sw;
+  const span = Math.max(east - west, north - south, 1e-6);
+  return {
+    ne: frame.ne,
+    sw: frame.sw,
+    center: [(east + west) / 2, (north + south) / 2],
+    // The zoom at which that span about fills a phone's width.
+    zoom: Math.log2(360 / span),
+  };
+}
+
+/** Before the map reports where it is: a box around the camera's centre. */
+function regionAround(center: { latitude: number; longitude: number }, zoom: number): Region {
+  // Half a phone screen is about 180 / 2^zoom degrees of longitude wide.
+  const half = 180 / 2 ** zoom;
+  return {
+    ne: [center.longitude + half, center.latitude + half],
+    sw: [center.longitude - half, center.latitude - half],
+    center: [center.longitude, center.latitude],
+    zoom,
+  };
+}
 
 export function WhereMap({
   center,
@@ -66,7 +110,7 @@ export function WhereMap({
   frame,
   onZoomChange,
   flyTo,
-  pinLayer,
+  culling,
 }: {
   center: { latitude: number; longitude: number };
   zoom: number;
@@ -93,10 +137,12 @@ export function WhereMap({
    * controlled camera with unchanged props would stay where they left it.
    */
   flyTo?: { key: number; latitude: number; longitude: number; zoom: number } | null;
-  /** Draw pins natively (see PinLayer); `children` is then unused. */
-  pinLayer?: PinLayer | null;
+  /** Many points: dots for all, full pins for those in view (see MarkerCulling). */
+  culling?: MarkerCulling | null;
 }) {
   const cameraRef = useRef<Mapbox.Camera>(null);
+  // Where the map is, as of the last time it came to rest.
+  const [region, setRegion] = useState<Region | null>(null);
 
   useEffect(() => {
     Mapbox.setAccessToken(getEnv().mapboxToken);
@@ -138,17 +184,39 @@ export function WhereMap({
     [frameKey],
   );
 
-  const pinShape = useMemo(
-    () => ({
-      type: 'FeatureCollection' as const,
-      features: markers.map((marker) => ({
-        type: 'Feature' as const,
-        id: marker.id,
-        properties: { id: marker.id, icon: marker.icon ?? '', sel: marker.selected },
-        geometry: { type: 'Point' as const, coordinates: [marker.lng, marker.lat] },
-      })),
-    }),
-    [markers],
+  // Until the map first comes to rest, a box round the camera stands in for its view.
+  const startRegion = useMemo(
+    () =>
+      frame
+        ? regionOfFrame(frame)
+        : regionAround({ latitude: center.latitude, longitude: center.longitude }, zoom),
+    // The frame is keyed by its contents (frameKey), as the camera's bounds are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [frameKey, center.latitude, center.longitude, zoom],
+  );
+  const drawn = useMemo(
+    () => (culling ? markersToDraw(markers, region ?? startRegion, culling) : null),
+    [markers, region, startRegion, culling],
+  );
+  const viewMarkers = drawn ? markers.filter((m) => drawn.has(m.id)) : markers;
+
+  // Every point the map draws as a dot, except those with a pin drawn over them.
+  const dotShape = useMemo(
+    () =>
+      drawn
+        ? {
+            type: 'FeatureCollection' as const,
+            features: markers
+              .filter((marker) => !drawn.has(marker.id))
+              .map((marker) => ({
+                type: 'Feature' as const,
+                id: marker.id,
+                properties: { id: marker.id },
+                geometry: { type: 'Point' as const, coordinates: [marker.lng, marker.lat] },
+              })),
+          }
+        : null,
+    [markers, drawn],
   );
 
   return (
@@ -161,6 +229,19 @@ export function WhereMap({
       attributionEnabled={false}
       onCameraChanged={
         onZoomChange ? (state) => onZoomChange(state.properties.zoom) : undefined
+      }
+      onMapIdle={
+        culling
+          ? (state) => {
+              const { bounds, center: c, zoom: z } = state.properties;
+              setRegion({
+                ne: bounds.ne as [number, number],
+                sw: bounds.sw as [number, number],
+                center: c as [number, number],
+                zoom: z,
+              });
+            }
+          : undefined
       }
     >
       {cameraMode === 'follow' && frame && bounds ? (
@@ -186,62 +267,29 @@ export function WhereMap({
         />
       )}
       {showsUser ? <Mapbox.UserLocation visible animated /> : null}
-      {pinLayer ? (
-        <>
-          <Mapbox.Images>
-            {pinLayer.images.map((image) => (
-              <PinImage key={image.name} name={image.name} spec={image.spec} />
-            ))}
-          </Mapbox.Images>
-          <Mapbox.ShapeSource
-            id="where-pins"
-            shape={pinShape}
-            // A finger is bigger than a dot: taps land within 44pt of a pin.
-            hitbox={{ width: 44, height: 44 }}
-            onPress={(event) => {
-              // The open pin is drawn on top, so it wins a tap on overlapping pins.
-              const hit =
-                event.features.find((f) => f.properties?.sel) ?? event.features[0];
-              const id = hit?.properties?.id;
-              if (typeof id === 'string') onMarkerPress(id);
+      {dotShape ? (
+        <Mapbox.ShapeSource
+          id="where-dots"
+          shape={dotShape}
+          // A finger is bigger than a dot: taps land within 44pt of one.
+          hitbox={{ width: 44, height: 44 }}
+          onPress={(event) => {
+            const id = event.features[0]?.properties?.id;
+            if (typeof id === 'string') onMarkerPress(id);
+          }}
+        >
+          <Mapbox.CircleLayer
+            id="where-dots-layer"
+            style={{
+              circleRadius: 5,
+              circleColor: '#1F5D20',
+              circleStrokeWidth: 1,
+              circleStrokeColor: '#ffffff',
             }}
-          >
-            <Mapbox.CircleLayer
-              id="where-pin-dots"
-              maxZoomLevel={pinLayer.dotMaxZoom}
-              filter={['!', ['get', 'sel']]}
-              style={{
-                circleRadius: 5,
-                circleColor: '#1F5D20',
-                circleStrokeWidth: 1,
-                circleStrokeColor: '#ffffff',
-              }}
-            />
-            <Mapbox.SymbolLayer
-              id="where-pins-layer"
-              minZoomLevel={pinLayer.dotMaxZoom}
-              filter={['!', ['get', 'sel']]}
-              style={{
-                iconImage: ['get', 'icon'],
-                iconSize: pinLayer.iconSize as any,
-                iconAllowOverlap: true,
-                iconIgnorePlacement: true,
-              }}
-            />
-            <Mapbox.SymbolLayer
-              id="where-pin-open"
-              filter={['get', 'sel']}
-              style={{
-                iconImage: ['get', 'icon'],
-                iconSize: pinLayer.selectedIconSize as any,
-                iconAllowOverlap: true,
-                iconIgnorePlacement: true,
-              }}
-            />
-          </Mapbox.ShapeSource>
-        </>
+          />
+        </Mapbox.ShapeSource>
       ) : null}
-      {pinLayer ? null : markers.map((marker) => (
+      {viewMarkers.map((marker) => (
         // MarkerView, not PointAnnotation: on Android PointAnnotation
         // rasterises its children into a bitmap, which drops the drop-shadow,
         // squares off `borderRadius` (circles became boxes) and mangles the

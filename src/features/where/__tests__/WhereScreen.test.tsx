@@ -127,8 +127,10 @@ describe('WhereScreen', () => {
     await renderWithProviders(<WhereScreen initialFocus="events" />, {
       ports: { http: httpForWhere(), location: locationPort },
     });
-    await waitFor(() => expect(screen.getByTestId('where-place-c3')).toBeTruthy());
-    expect(screen.getByTestId('where-place-c3::0')).toBeTruthy();
+    // c3 is far from the events in view, so the map draws it as a dot, not a full pin.
+    await waitFor(() => expect(screen.getByTestId('where-map-dot-c3')).toBeTruthy());
+    expect(screen.getByTestId('where-map-dot-c3::0')).toBeTruthy();
+    expect(screen.queryByTestId('where-map-dot-c-hidden')).toBeNull();
     expect(screen.queryByTestId('where-place-c-hidden')).toBeNull();
   });
 

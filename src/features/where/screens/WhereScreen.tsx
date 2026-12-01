@@ -16,9 +16,6 @@ import {
   nearEventsCount,
   nearEventsFrame,
   markerSpecForPlace,
-  pinIconSizeExpression,
-  pinImageKey,
-  pinMaxSize,
   pickPlaceById,
   recordMaterialType,
   searchMaterialTypes,
@@ -68,10 +65,10 @@ export type WhereSignInIntent = 'record' | 'reminder';
 const PIN_SCALE = 1.2;
 
 /**
- * Pins drawn by the map itself, so they don't trail it as you pan (Nov 16 meeting). The
- * web build of this screen has no native map layers and keeps the view markers.
+ * Every point is a dot the map draws itself; the points in view get full pins as views.
+ * (Pictures drawn by the map, Nov 18, came out blank on phones: see MarkerCulling.)
  */
-const NATIVE_PINS = Platform.OS !== 'web';
+const PIN_CULLING = { viewMinZoom: DOT_MARKER_MAX_ZOOM, maxViews: 150 };
 
 export function WhereScreen({
   guest = false,
@@ -416,32 +413,23 @@ export function WhereScreen({
     }
   }
 
-  // Each pin's look, drawn once per distinct look at its largest size; the map scales it.
-  const pinLayerData = useMemo(() => {
-    const images = new Map<string, ReturnType<typeof markerSpecForPlace>>();
-    const markers = pins.flatMap((pin) => {
-      const place = placeById.get(pin.placeId);
-      if (!place) return [];
-      const isSelected =
-        selected?.id === pin.placeId && (pickedBranch ?? null) === pin.branchIndex;
-      const spec = markerSpecForPlace(
-        { ...place, isActive: !pin.inactive },
-        { size: pinMaxSize(isSelected, PIN_SCALE), isHighlighted: isSelected },
-      );
-      const icon = pinImageKey(spec);
-      images.set(icon, spec);
-      return [{ id: pin.key, lat: pin.lat, lng: pin.lng, selected: isSelected, icon }];
-    });
-    return {
-      markers,
-      layer: {
-        images: [...images].map(([name, spec]) => ({ name, spec })),
-        iconSize: pinIconSizeExpression(false, PIN_SCALE),
-        selectedIconSize: pinIconSizeExpression(true, PIN_SCALE),
-        dotMaxZoom: DOT_MARKER_MAX_ZOOM,
-      },
-    };
-  }, [pins, placeById, selected?.id, pickedBranch]);
+  const markers = useMemo(
+    () =>
+      pins.flatMap((pin) =>
+        placeById.has(pin.placeId)
+          ? [
+              {
+                id: pin.key,
+                lat: pin.lat,
+                lng: pin.lng,
+                selected:
+                  selected?.id === pin.placeId && (pickedBranch ?? null) === pin.branchIndex,
+              },
+            ]
+          : [],
+      ),
+    [pins, placeById, selected?.id, pickedBranch],
+  );
 
   return (
     <ChromeScreen bleed>
@@ -453,8 +441,8 @@ export function WhereScreen({
           flyTo={flyTo}
           onZoomChange={(z) => setLiveZoom((prev) => (Math.abs(prev - z) >= 0.1 ? z : prev))}
           showsUser={hasGps}
-          markers={pinLayerData.markers}
-          pinLayer={NATIVE_PINS ? pinLayerData.layer : null}
+          markers={markers}
+          culling={PIN_CULLING}
           onMarkerPress={(key) => {
             const pin = pinByKey.get(key);
             const place = pin ? placeById.get(pin.placeId) : undefined;

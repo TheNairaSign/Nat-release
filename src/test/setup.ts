@@ -52,18 +52,14 @@ jest.mock('@rnmapbox/maps', () => {
       UserLocation: () => null,
       MarkerView: ({ children }: { children: React.ReactNode }) =>
         React.createElement(View, null, children),
-      // Native pins: the layers draw nothing here; the source renders one tappable
-      // stand-in per pin so tests can find and press them as before.
-      Images: ({ children }: { children: React.ReactNode }) =>
-        React.createElement(View, { testID: 'where-pin-images' }, children),
-      Image: () => null,
+      // The dot layer draws nothing here; the source renders one tappable stand-in per
+      // dot so tests can find and press them. Pins in view are MarkerViews.
       CircleLayer: () => null,
-      SymbolLayer: () => null,
       ShapeSource: ({
         shape,
         onPress,
       }: {
-        shape: { features: { properties: { id: string; icon: string } }[] };
+        shape: { features: { properties: { id: string } }[] };
         onPress?: (e: { features: unknown[] }) => void;
       }) =>
         React.createElement(
@@ -72,8 +68,7 @@ jest.mock('@rnmapbox/maps', () => {
           shape.features.map((feature) =>
             React.createElement(Pressable, {
               key: feature.properties.id,
-              testID: `where-place-${feature.properties.id}`,
-              accessibilityLabel: feature.properties.icon,
+              testID: `where-map-dot-${feature.properties.id}`,
               onPress: () => onPress?.({ features: [feature] }),
             }),
           ),
