@@ -1,5 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +30,7 @@ import { readHttpErrorMessage } from '@/shared/api/errors';
 import { useSpeechInput } from '@/shared/hooks/use-speech-input';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
-import { Text } from '@/shared/ui';
+import { KEYBOARD_BEHAVIOR, Text } from '@/shared/ui';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import {
   CameraViewfinder,
@@ -351,6 +359,9 @@ export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
   const go = (path: string) => navigation.navigate(guest ? `/guest${path}` : path);
 
   return (
+    // The answer bar sits at the bottom: keep it above the keyboard (edge-to-edge Android
+    // no longer shrinks the window for it).
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <GroceryAppHeader
         title="ScanDiverter"
@@ -530,5 +541,6 @@ export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
         }
       />
     </View>
+    </KeyboardAvoidingView>
   );
 }

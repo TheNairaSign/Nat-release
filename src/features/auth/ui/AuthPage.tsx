@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   View,
   useWindowDimensions,
@@ -9,6 +8,7 @@ import {
 
 import { useTheme } from '@/shared/theme';
 import { Screen } from '@/shared/ui/Screen';
+import { KEYBOARD_BEHAVIOR } from '@/shared/ui';
 
 export function AuthPage({
   children,
@@ -25,7 +25,7 @@ export function AuthPage({
     <Screen padded={false}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={KEYBOARD_BEHAVIOR}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"

@@ -4,7 +4,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   TextInput,
@@ -40,7 +39,7 @@ import { allowanceQueryKey } from '@/features/tokens';
 import { useQuery, useQueryClient } from '@/shared/api';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
-import { ChromeScreen, Text } from '@/shared/ui';
+import { ChromeScreen, KEYBOARD_BEHAVIOR, Text } from '@/shared/ui';
 import {
   CalendarGlyph,
   MapPinGlyph,
@@ -359,7 +358,7 @@ export function AiScreen({
               will happily leave it underneath. Same behaviour as AuthPage. */}
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={KEYBOARD_BEHAVIOR}
           >
             <AiChatPanel
               // With no landing to go back to, back goes wherever they came from.

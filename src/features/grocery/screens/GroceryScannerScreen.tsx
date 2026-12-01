@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isAllowanceUsedUp } from '@/core/allowance';
@@ -17,7 +25,7 @@ import { useQuery } from '@/shared/api';
 import { readHttpErrorMessage } from '@/shared/api/errors';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
-import { Text } from '@/shared/ui';
+import { KEYBOARD_BEHAVIOR, Text } from '@/shared/ui';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import {
   CameraViewfinder,
@@ -344,6 +352,9 @@ export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
   const rows = cart?.items.filter((i) => i.merged_into === null) ?? [];
 
   return (
+    // The answer bar sits at the bottom: keep it above the keyboard (edge-to-edge Android
+    // no longer shrinks the window for it).
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <GroceryAppHeader right={<GroceryHeaderLink label="History" onPress={toHistory} />} />
 
@@ -675,5 +686,6 @@ export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
         }
       />
     </View>
+    </KeyboardAvoidingView>
   );
 }
