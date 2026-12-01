@@ -46,3 +46,26 @@ export function buyLessText(food: GroceryFoodWaste): string {
     ? `${head}: ${food.wasted} of the ${total} you had went to waste.`
     : `${head}: all ${food.wasted} you had went to waste.`;
 }
+
+/**
+ * The card's one line before it's opened (Dec 1 meeting: "show some summary at the text
+ * level before expansion"): what to buy less of first, then how many other foods went to
+ * waste. "Buy fewer bananas and 3 other foods". Null when nothing went to waste. Mirrors
+ * web wasteSummary.
+ */
+export function wasteSummary(
+  foods: GroceryFoodWaste[],
+  buyLess: GroceryFoodWaste[] = [],
+): string | null {
+  if (foods.length === 0) return null;
+  const lead = buyLess[0];
+  const others = foods.length - 1;
+  const more = others > 0 ? ` and ${others} other food${others === 1 ? '' : 's'}` : '';
+  if (lead) {
+    if (lead.cooked) {
+      return `Cook a little less${others > 0 ? `, and buy less of ${others} other food${others === 1 ? '' : 's'}` : ''}`;
+    }
+    return `Buy ${amountOf(lead.label)}${more}`;
+  }
+  return `${foodName(foods[0]!)}${more} went to waste`;
+}

@@ -4,6 +4,7 @@ import { Animated, Pressable, View } from 'react-native';
 import {
   URGENCY_STYLES,
   listExpiryLine,
+  needsAnswer,
   urgencyOf,
   type GroceryItem,
 } from '@/core/grocery';
@@ -19,13 +20,13 @@ import { DELETE_AT, USED_AT, createSwipeResponder } from './swipe-responder';
 const SETTLED_LABEL: Record<string, string> = {
   consumed: 'Used',
   discarded: 'Thrown away',
-  expired: 'Expired unused',
 };
 
 /**
  * One item in the grocery list (web HistoryItemRow.tsx): the name (and how many), when
  * it goes, what it comes in, "How to divert?" and the reminder switch, on a card tinted
  * by how soon it goes. Swipe right if used, left if thrown away; tap for everything else.
+ * Past its date it asks "Eaten or thrown away?" instead of showing the reminder switch.
  */
 export function HistoryItemRow({
   item,
@@ -57,7 +58,9 @@ export function HistoryItemRow({
   const styles = URGENCY_STYLES[urgency];
   const quantity = item.quantity ?? 1;
   const remindersOn = item.remindersEnabled !== false;
-  const gone = !!item.status && item.status !== 'active';
+  // Used or thrown away; an item past its date is still open until they answer.
+  const gone = item.status === 'consumed' || item.status === 'discarded';
+  const asking = needsAnswer(item);
   const expiry = listExpiryLine(item.expiresOn, item.expirySource);
 
   const pan = useMemo(
@@ -184,13 +187,48 @@ export function HistoryItemRow({
                 </Text>
               ) : null}
             </View>
-            <Pressable testID={`grocery-divert-${item._id}`} onPress={onDivert} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
-              <Text style={{ fontSize: 13, fontFamily: theme.font.semibold, color: styles.link }}>
-                How to divert?
-              </Text>
-            </Pressable>
+            {asking ? (
+              // Past its date: the answer decides whether it counts as waste (web). The
+              // swipes work too: right for eaten, left for thrown away.
+              <View style={{ marginTop: 8 }}>
+                <Text style={{ fontSize: 13, fontFamily: theme.font.semibold, color: styles.text }}>
+                  Eaten or thrown away?
+                </Text>
+                <View style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                  <Pressable
+                    testID={`grocery-eaten-${item._id}`}
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={onUsed}
+                    style={{ borderRadius: 999, backgroundColor: '#ffffff', paddingHorizontal: 14, paddingVertical: 6, opacity: busy ? 0.6 : 1 }}
+                  >
+                    <Text style={{ fontSize: 13, fontFamily: theme.font.bold, color: '#0A5A14' }}>Eaten</Text>
+                  </Pressable>
+                  <Pressable
+                    testID={`grocery-thrown-${item._id}`}
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={onDelete}
+                    style={{ borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 14, paddingVertical: 5, opacity: busy ? 0.6 : 1 }}
+                  >
+                    <Text style={{ fontSize: 13, fontFamily: theme.font.bold, color: '#ffffff' }}>Thrown away</Text>
+                  </Pressable>
+                  <Pressable testID={`grocery-divert-${item._id}`} onPress={onDivert} style={{ paddingHorizontal: 4 }}>
+                    <Text style={{ fontSize: 13, fontFamily: theme.font.semibold, color: styles.link }}>
+                      How to divert?
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <Pressable testID={`grocery-divert-${item._id}`} onPress={onDivert} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+                <Text style={{ fontSize: 13, fontFamily: theme.font.semibold, color: styles.link }}>
+                  How to divert?
+                </Text>
+              </Pressable>
+            )}
           </View>
-          {!gone ? (
+          {!gone && !asking ? (
             <ReminderThumb
               on={remindersOn}
               urgency={urgency}

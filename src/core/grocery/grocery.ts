@@ -88,6 +88,20 @@ export function daysUntil(expiresOn: string, today = new Date()): number {
   return Math.round((target.getTime() - start.getTime()) / DAY_MS);
 }
 
+/**
+ * Past its date and nobody has said what happened: the morning job's "expired", or an item
+ * still counting down below zero. It isn't counted as waste until they answer "eaten or
+ * thrown away?" (Dec 1 meeting; web groceryUrgency needsAnswer).
+ */
+export function needsAnswer(
+  item: { status?: string; expiresOn?: string | null },
+  today = new Date(),
+): boolean {
+  if (item.status === 'expired') return true;
+  if (item.status && item.status !== 'active') return false;
+  return !!item.expiresOn && daysUntil(item.expiresOn, today) < 0;
+}
+
 export function soonestFirst(items: GroceryItem[]): GroceryItem[] {
   return [...items].sort(
     (a, b) => new Date(a.expiresOn).getTime() - new Date(b.expiresOn).getTime(),

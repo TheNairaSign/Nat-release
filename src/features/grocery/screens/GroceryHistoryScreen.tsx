@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   buildDivertContext,
   buildDivertQuestion,
+  daysUntil,
   recycleHref,
   type GroceryItem,
   type GroceryItemStatus,
@@ -118,7 +119,8 @@ export function GroceryHistoryScreen() {
     () =>
       scans
         .flatMap((scan) => scan.items)
-        .filter((item) => !item.status || item.status === 'active')
+        // Past their date and unanswered too: they ask "eaten or thrown away?" here (web).
+        .filter((item) => !item.status || item.status === 'active' || item.status === 'expired')
         .sort(
           (a, b) =>
             new Date(a.expiresOn).getTime() - new Date(b.expiresOn).getTime() || a.tag - b.tag,
@@ -141,7 +143,15 @@ export function GroceryHistoryScreen() {
     if (!picking) return;
     setBusyId(picking._id);
     try {
-      patchItem(picking._id, await updateItem(http, picking._id, { expiresOn: date }));
+      // A later date for one waiting for "eaten or thrown away?" puts it back in the list.
+      const reopen = picking.status === 'expired' && daysUntil(date) >= 0;
+      patchItem(
+        picking._id,
+        await updateItem(http, picking._id, {
+          expiresOn: date,
+          ...(reopen ? { status: 'active' as const } : {}),
+        }),
+      );
       setPicking(null);
     } catch (error) {
       fail(error, 'Could not save that date');
@@ -216,9 +226,11 @@ export function GroceryHistoryScreen() {
       }
       return;
     }
-    patchItem(item._id, { status: 'active', settledAt: null });
+    // Back to how it was: in the list, or still waiting for "eaten or thrown away?".
+    const before = item.status === 'expired' ? 'expired' : 'active';
+    patchItem(item._id, { status: before, settledAt: item.settledAt ?? null });
     try {
-      patchItem(item._id, await updateItem(http, item._id, { status: 'active' }));
+      patchItem(item._id, await updateItem(http, item._id, { status: before }));
       refreshStats();
     } catch (error) {
       patchItem(item._id, item);

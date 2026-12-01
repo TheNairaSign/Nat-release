@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { buyLessText, foodName, type GroceryFoodWaste, wastedText } from '@/core/grocery';
+import {
+  buyLessText,
+  foodName,
+  type GroceryFoodWaste,
+  wasteSummary,
+  wastedText,
+} from '@/core/grocery';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 import { ChevronDownGlyph } from '@/shared/ui/icons/featherGlyphs';
@@ -42,7 +48,8 @@ function Bar({ color, grow }: { color: string; grow: number }) {
  * split bar under them — green for diverted, red for landfilled.
  *
  * "What went to waste" opens the card (Nov 25 meeting: an expanded panel, not a new tab):
- * the foods wasted most, and what to buy less of.
+ * the foods wasted most, and what to buy less of. Closed, the button already says the gist
+ * ("Buy fewer bananas and 3 other foods", Dec 1 meeting).
  */
 export function LastThirtyDaysCard({
   share,
@@ -58,6 +65,7 @@ export function LastThirtyDaysCard({
   const diverted = Math.round(Math.min(1, Math.max(0, share)) * 100);
   const landfilled = 100 - diverted;
   const [open, setOpen] = useState(false);
+  const summary = foods ? wasteSummary(foods, buyLess) : null;
 
   return (
     <View
@@ -111,10 +119,12 @@ export function LastThirtyDaysCard({
             onPress={() => setOpen((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
+            accessibilityLabel={open ? 'Hide what went to waste' : `What went to waste${summary ? `: ${summary}` : ''}`}
             hitSlop={8}
             style={{
               position: 'absolute',
               left: 41,
+              right: 41,
               top: 115,
               flexDirection: 'row',
               alignItems: 'center',
@@ -123,8 +133,11 @@ export function LastThirtyDaysCard({
               paddingVertical: 3,
             }}
           >
-            <Text style={{ fontSize: 12, lineHeight: 16, fontFamily: theme.font.bold, color: '#1E0D2A' }}>
-              {open ? 'Hide' : 'What went to waste'}
+            <Text
+              numberOfLines={1}
+              style={{ flexShrink: 1, fontSize: 12, lineHeight: 16, fontFamily: theme.font.bold, color: '#1E0D2A' }}
+            >
+              {open ? 'Hide' : (summary ?? 'What went to waste')}
             </Text>
             <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
               <ChevronDownGlyph color="#1E0D2A" size={14} />
