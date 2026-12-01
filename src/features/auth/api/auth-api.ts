@@ -70,6 +70,20 @@ export async function signUp(
   return sessionFromSignIn(response.body);
 }
 
+/**
+ * "Continue with Google": the provider's ID token goes to the server, which checks it and
+ * signs in, linking or creating the account. It answers like `/auth/signin` (web
+ * AuthApi.social).
+ */
+export async function socialSignIn(
+  http: HttpClient,
+  body: { provider: 'google'; idToken: string; firstName?: string; lastName?: string },
+): Promise<Session> {
+  const response = await http.request({ path: '/auth/social', method: 'POST', body });
+  assertOk(response.status, response.body);
+  return sessionFromSignIn(response.body);
+}
+
 export async function fetchThingsMatchAccountToken(
   http: HttpClient,
   authToken: string,

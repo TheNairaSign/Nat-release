@@ -18,7 +18,8 @@
         "EXPO_PUBLIC_APP_VARIANT": "development",
         "EXPO_PUBLIC_API_URL": "https://natcyclewebapp-be-production.up.railway.app",
         "EXPO_PUBLIC_AI_API_URL": "https://natcycleai-production.up.railway.app/api/v1",
-        "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1"
+        "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "952406685542-on19dndpcpo9che6srr2obddo3290s5j.apps.googleusercontent.com"
       },
       "ios": {
         "simulator": false
@@ -37,7 +38,8 @@
         "EXPO_PUBLIC_APP_VARIANT": "preview",
         "EXPO_PUBLIC_API_URL": "https://natcyclewebapp-be-production.up.railway.app",
         "EXPO_PUBLIC_AI_API_URL": "https://natcycleai-production.up.railway.app/api/v1",
-        "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1"
+        "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "952406685542-on19dndpcpo9che6srr2obddo3290s5j.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -50,7 +52,8 @@
         "EXPO_PUBLIC_APP_VARIANT": "production",
         "EXPO_PUBLIC_API_URL": "https://natcyclewebapp-be-production.up.railway.app",
         "EXPO_PUBLIC_AI_API_URL": "https://natcycleai-production.up.railway.app/api/v1",
-        "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1"
+        "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "952406685542-on19dndpcpo9che6srr2obddo3290s5j.apps.googleusercontent.com"
       }
     }
   },

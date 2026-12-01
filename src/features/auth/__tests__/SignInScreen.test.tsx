@@ -38,6 +38,61 @@ describe('SignInScreen', () => {
     });
   });
 
+  it('continues with Google: sends the ID token to the server and goes home', async () => {
+    const replace = jest.fn();
+    const request = jest.fn(async () => ({
+      status: 200,
+      body: { token: 'jwt-g', user: { _id: 'user-g' } },
+    }));
+    await renderWithProviders(<SignInScreen />, {
+      ports: {
+        http: { request },
+        navigation: { navigate() {}, replace, back() {} },
+        googleSignIn: {
+          available: true,
+          signIn: async () => ({
+            type: 'success' as const,
+            idToken: 'google-id-token',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+          }),
+        },
+      },
+    });
+
+    await fireEvent.press(screen.getByTestId('auth-google'));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+    expect(request).toHaveBeenCalledWith({
+      path: '/auth/social',
+      method: 'POST',
+      body: {
+        provider: 'google',
+        idToken: 'google-id-token',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+      },
+    });
+  });
+
+  it('says when Google sign-in is not set up for this build', async () => {
+    await renderWithProviders(<SignInScreen />, {
+      ports: {
+        googleSignIn: {
+          available: true,
+          signIn: async () => ({ type: 'error' as const, reason: 'setup' as const }),
+        },
+      },
+    });
+    await fireEvent.press(screen.getByTestId('auth-google'));
+    expect(await screen.findByText(/isn't set up for this app yet/)).toBeTruthy();
+  });
+
+  it('shows no Google button when the build has no Google client id', async () => {
+    await renderWithProviders(<SignInScreen />);
+    expect(screen.queryByTestId('auth-google')).toBeNull();
+  });
+
   it('honors a post-login redirect', async () => {
     const replace = jest.fn();
     await renderWithProviders(<SignInScreen redirectTo="/where" />, {

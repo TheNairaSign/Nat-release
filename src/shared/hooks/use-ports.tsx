@@ -7,6 +7,7 @@ import type { Clipboard } from '@/shared/ports/clipboard';
 import type { Clock } from '@/shared/ports/clock';
 import type { CrashReporting } from '@/shared/ports/crash-reporting';
 import type { FeatureFlags } from '@/shared/ports/feature-flags';
+import type { GoogleSignIn } from '@/shared/ports/google-sign-in';
 import type { Haptics } from '@/shared/ports/haptics';
 import type { HttpClient } from '@/shared/ports/http';
 import type { KeyValueStore } from '@/shared/ports/key-value-store';
@@ -41,6 +42,8 @@ export type AppPorts = {
   guestId: () => Promise<string>;
   /** Speech to text and the phone's voice (development builds; Expo Go has neither). */
   speech: Speech;
+  /** "Continue with Google" (development and store builds with a Google client id). */
+  googleSignIn: GoogleSignIn;
 };
 
 const PortsContext = createContext<AppPorts | null>(null);

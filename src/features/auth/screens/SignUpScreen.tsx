@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
 
+import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
 import { fetchThingsMatchAccountToken, signUp } from '../api/auth-api';
 import { useSession } from '../hooks/use-session';
 import { useSignupForm } from '../hooks/use-signup-form';
@@ -21,6 +22,7 @@ import {
   AuthScreenPrompt,
   AuthSelectField,
   AuthTextField,
+  GoogleSignInButton,
 } from '../ui';
 import { readHttpErrorMessage } from '@/shared/api/errors';
 import { usePorts } from '@/shared/hooks/use-ports';
@@ -43,7 +45,7 @@ export type SignUpQuery = {
 export function SignUpScreen({ query = {} }: { query?: SignUpQuery }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { http, navigation, linking } = usePorts();
+  const { http, navigation, linking, kv } = usePorts();
   const { persist } = useSession();
   const form = useSignupForm(query.referral ?? '');
   const [showPassword, setShowPassword] = useState(false);
@@ -163,6 +165,22 @@ export function SignUpScreen({ query = {} }: { query?: SignUpQuery }) {
           onDismiss={() => setError('')}
         />
       ) : null}
+
+      {/* Google first: one tap beats the 9-field form below for most people (web). */}
+      <GoogleSignInButton
+        dividerPosition="below"
+        onSignedIn={async (session) => {
+          await persist(session);
+          const pendingHref = await kv.get<string>(PENDING_DROPOFF_KEY);
+          if (typeof pendingHref === 'string' && pendingHref.length > 0) {
+            await kv.remove(PENDING_DROPOFF_KEY);
+            navigation.replace(pendingHref);
+          } else {
+            navigation.replace('/home');
+          }
+        }}
+        onError={setError}
+      />
 
       <View style={{ gap: theme.space[4] }}>
         <AuthFieldCard elevated>

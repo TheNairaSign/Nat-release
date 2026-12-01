@@ -5,6 +5,7 @@ import type { Clipboard } from '@/shared/ports/clipboard';
 import type { Clock } from '@/shared/ports/clock';
 import type { CrashReporting } from '@/shared/ports/crash-reporting';
 import type { FeatureFlags } from '@/shared/ports/feature-flags';
+import type { GoogleSignIn } from '@/shared/ports/google-sign-in';
 import type { Haptics } from '@/shared/ports/haptics';
 import type { Linking } from '@/shared/ports/linking';
 import type { Location } from '@/shared/ports/location';
@@ -93,4 +94,9 @@ export function createNoopSpeech(): Speech {
     say: async () => {},
     stopSaying: () => {},
   };
+}
+
+/** No Google client id: no "Continue with Google". */
+export function createNoopGoogleSignIn(): GoogleSignIn {
+  return { available: false, signIn: async () => ({ type: 'error', reason: 'failed' }) };
 }

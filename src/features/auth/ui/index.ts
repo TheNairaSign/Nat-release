@@ -10,6 +10,7 @@ export { AuthSelectField } from './AuthSelectField';
 export { AuthSplitCta } from './AuthSplitCta';
 export { AuthTextField } from './AuthTextField';
 export { AuthTextLink } from './AuthTextLink';
+export { GoogleSignInButton } from './GoogleSignInButton';
 export {
   LegacyAuthPage,
   LegacyBackLink,

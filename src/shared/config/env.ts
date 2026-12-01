@@ -26,6 +26,8 @@ const envSchema = z.object({
   EXPO_PUBLIC_URS_API_URL: z.string().min(1),
   EXPO_PUBLIC_URS_API_KEY: z.string().min(1),
   EXPO_PUBLIC_APP_VARIANT: z.enum(['development', 'preview', 'production']),
+  // Optional: without it there's no "Continue with Google" (as web without VITE_GOOGLE_CLIENT_ID).
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: z.string().optional(),
 });
 
 export type AppEnv = {
@@ -39,6 +41,8 @@ export type AppEnv = {
   appVariant: AppEnvRaw['EXPO_PUBLIC_APP_VARIANT'];
   /** Sent to DiVA as `Origin` so questions are counted (see divaOriginFor). */
   divaOrigin: string | null;
+  /** The web OAuth client id Google issues the app's ID tokens for; null: no Google button. */
+  googleWebClientId: string | null;
 };
 
 type AppEnvRaw = z.infer<typeof envSchema>;
@@ -53,6 +57,7 @@ function readEnv(): AppEnv {
     EXPO_PUBLIC_URS_API_URL: process.env.EXPO_PUBLIC_URS_API_URL,
     EXPO_PUBLIC_URS_API_KEY: process.env.EXPO_PUBLIC_URS_API_KEY,
     EXPO_PUBLIC_APP_VARIANT: process.env.EXPO_PUBLIC_APP_VARIANT,
+    EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   });
 
   if (!parsed.success) {
@@ -73,6 +78,7 @@ function readEnv(): AppEnv {
     ursApiKey: raw.EXPO_PUBLIC_URS_API_KEY,
     appVariant: raw.EXPO_PUBLIC_APP_VARIANT,
     divaOrigin: divaOriginFor(withHttps(raw.EXPO_PUBLIC_API_URL)),
+    googleWebClientId: raw.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || null,
   };
 }
 

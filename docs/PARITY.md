@@ -672,3 +672,22 @@ The web fixes from the Nov 16 and Nov 18 meetings, brought across:
 
 Not ported, on purpose: web's sign-up change (Google/Apple above the form), because mobile
 has no social sign-in yet; and the admin-only tools (merge duplicates, bulk uploads).
+
+## Dec 1 fixes (device reports on preview build `f9440f57`, commit `3a2e50f`)
+
+- **Google sign-in, as web's SocialSignIn:** "Continue with Google" under the sign-in form
+  (rule above) and above the sign-up form (rule below). Google's ID token, issued for the
+  web client id, goes to `POST /auth/social`. Android only until there's an iOS client.
+  Each Android package needs an Android OAuth client in Google Cloud (package + SHA-1),
+  or Google answers DEVELOPER_ERROR ("isn't set up for this app yet").
+- **Keyboard:** every KeyboardAvoidingView now has `behavior="padding"` on Android too
+  (edge-to-edge: the window no longer shrinks for the keyboard). ChromeScreen avoids the
+  keyboard and scrolls the focused field above it (Home's "ask Diva" was hidden). The
+  grocery and SnapDivert answer bars avoid it too.
+- **Home chips:** the material chip row scrolls inside the card carousel on Android
+  (`nestedScrollEnabled`, which the carousel checks before taking a swipe).
+- **Where pins:** pins as map pictures (Nov 18) came out blank on phones: rnmapbox snaps
+  the picture before the pin's insides are laid out, and remote icons never load. Back to
+  pins as views, but only for points in view (up to 150, nearest the middle); every point
+  is also a dot the map draws itself. Event pins come back with them.
+- **DiVA chat:** opens at the newest message and follows the conversation, as web.

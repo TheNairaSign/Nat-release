@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
 
 import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
+import type { Session } from '@/core/session';
 import { signIn } from '../api/auth-api';
 import { useSession } from '../hooks/use-session';
 import {
@@ -14,6 +15,7 @@ import {
   AuthSplitCta,
   AuthTextField,
   AuthTextLink,
+  GoogleSignInButton,
   PasswordVisibilityToggle,
   ThingsMatchLink,
 } from '../ui';
@@ -43,6 +45,18 @@ export function SignInScreen({
     theme.layout.illustrationMaxHeight,
   );
 
+  /** Email or Google: keep the session, then a pending drop-off or where they were going. */
+  async function signedIn(session: Session) {
+    await persist(session);
+    const pendingHref = await kv.get<string>(PENDING_DROPOFF_KEY);
+    if (typeof pendingHref === 'string' && pendingHref.length > 0) {
+      await kv.remove(PENDING_DROPOFF_KEY);
+      navigation.replace(pendingHref);
+    } else {
+      navigation.replace(redirectTo);
+    }
+  }
+
   async function onSignIn() {
     if (!email.trim() || !password) {
       setError(t('signInFailed'));
@@ -51,15 +65,7 @@ export function SignInScreen({
     setPending(true);
     setError('');
     try {
-      const session = await signIn(http, email.trim(), password);
-      await persist(session);
-      const pendingHref = await kv.get<string>(PENDING_DROPOFF_KEY);
-      if (typeof pendingHref === 'string' && pendingHref.length > 0) {
-        await kv.remove(PENDING_DROPOFF_KEY);
-        navigation.replace(pendingHref);
-      } else {
-        navigation.replace(redirectTo);
-      }
+      await signedIn(await signIn(http, email.trim(), password));
     } catch (caught) {
       setError(readHttpErrorMessage(caught, t('signInFailed')));
     } finally {
@@ -147,6 +153,8 @@ export function SignInScreen({
           }}
         />
       </View>
+
+      <GoogleSignInButton onSignedIn={signedIn} onError={setError} />
 
       <AuthScreenPrompt
         prompt={t('noAccount')}
