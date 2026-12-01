@@ -1,5 +1,13 @@
-import { useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -69,6 +77,21 @@ export function AiChatPanel({
   const insets = useSafeAreaInsets();
   const name = greetingName(firstName);
   const canSend = !pending && draft.trim().length > 0;
+
+  // Web (AiChat.tsx) follows the conversation: it jumps to the newest message, and stops
+  // following only while the reader has scrolled up (more than 100px from the bottom).
+  // Content growing covers new messages and cards that finish loading; layout changes
+  // cover the keyboard opening and shrinking the list.
+  const scrollRef = useRef<ScrollView>(null);
+  const nearBottom = useRef(true);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    nearBottom.current =
+      contentSize.height - contentOffset.y - layoutMeasurement.height < 100;
+  }, []);
+  const follow = useCallback(() => {
+    if (nearBottom.current) scrollRef.current?.scrollToEnd({ animated: false });
+  }, []);
 
   return (
     <View style={{ flex: 1 }}>
@@ -172,7 +195,14 @@ export function AiChatPanel({
       </View>
 
       <ScrollView
+        ref={scrollRef}
+        testID="ai-thread"
         style={{ flex: 1 }}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        onContentSizeChange={follow}
+        onLayout={follow}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingVertical: 12,
