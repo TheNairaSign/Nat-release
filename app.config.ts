@@ -54,7 +54,6 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
     userInterfaceStyle: 'light',
     ios: {
       bundleIdentifier: current.bundleIdentifier,
-      icon: './assets/expo.icon',
       supportsTablet: false,
       infoPlist: {
         NSCameraUsageDescription:
@@ -72,7 +71,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
       package: current.package,
       ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
-        backgroundColor: '#E6F4FE',
+        backgroundColor: '#1B5E3B',
         foregroundImage: './assets/images/android-icon-foreground.png',
         backgroundImage: './assets/images/android-icon-background.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -103,7 +102,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
       [
         'expo-notifications',
         {
-          icon: './assets/images/icon.png',
+          icon: './assets/images/notification-icon.png',
           color: '#204C27',
         },
       ],
@@ -118,7 +117,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
         {
           backgroundColor: '#1B5E3B',
           image: './assets/images/splash-icon.png',
-          imageWidth: 76,
+          imageWidth: 110,
         },
       ],
     ],
