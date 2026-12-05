@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   Dimensions,
   Image,
-  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -39,7 +38,7 @@ import { allowanceQueryKey } from '@/features/tokens';
 import { useQuery, useQueryClient } from '@/shared/api';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
-import { ChromeScreen, KEYBOARD_BEHAVIOR, Text } from '@/shared/ui';
+import { ChromeScreen, KeyboardAvoider, Text } from '@/shared/ui';
 import {
   CalendarGlyph,
   MapPinGlyph,
@@ -114,6 +113,16 @@ export function AiScreen({
     enabled: !signedIn,
   });
   const guestAsked = guestAskedQuery.data ?? 0;
+  /**
+   * One of our pages, from a button or a link in a reply. Guests have their own map
+   * (/guest/where); the signed-in /where would send them to sign in instead. Anything
+   * else DiVA points to needs an account.
+   */
+  function openPage(href: string) {
+    if (signedIn) navigation.navigate(href);
+    else if (href.startsWith('/where')) navigation.navigate(`/guest${href}`);
+    else setSignupPrompt('Sign up to do that with NatCycle, and keep asking DiVA.');
+  }
   /** Counts one more guest question; false (and the sign-up prompt) once they're used. */
   async function takeGuestQuestion(): Promise<boolean> {
     if (signedIn) return true;
@@ -356,10 +365,7 @@ export function AiScreen({
         <View style={{ flex: 1, backgroundColor: theme.color.surface }}>
           {/* The browser scrolls web's composer clear of the keyboard; native
               will happily leave it underneath. Same behaviour as AuthPage. */}
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={KEYBOARD_BEHAVIOR}
-          >
+          <KeyboardAvoider style={{ flex: 1 }}>
             <AiChatPanel
               // With no landing to go back to, back goes wherever they came from.
               onBack={() =>
@@ -391,17 +397,10 @@ export function AiScreen({
               onAction={(action) => {
                 const target = resolveActionTarget(action);
                 if (!target) return;
-                if (target.kind === 'external') {
-                  void linking.openUrl(target.url);
-                } else if (signedIn) {
-                  navigation.navigate(target.href);
-                } else if (target.href.startsWith('/where')) {
-                  // Guests have their own map; anything else DiVA points to needs an account.
-                  navigation.navigate(`/guest${target.href}`);
-                } else {
-                  setSignupPrompt('Sign up to do that with NatCycle, and keep asking DiVA.');
-                }
+                if (target.kind === 'external') void linking.openUrl(target.url);
+                else openPage(target.href);
               }}
+              onOpen={openPage}
               composerNote={
                 signedIn ? undefined : guestQuestionsLeft(guestAsked) ? (
                   <Text style={{ fontSize: 12, color: '#64748B' }}>{guestQuestionsLeft(guestAsked)}</Text>
@@ -425,7 +424,7 @@ export function AiScreen({
               }}
               onClear={() => setClearOpen(true)}
             />
-          </KeyboardAvoidingView>
+          </KeyboardAvoider>
           <GuestSignInModal
             open={signupPrompt !== null}
             onClose={() => setSignupPrompt(null)}

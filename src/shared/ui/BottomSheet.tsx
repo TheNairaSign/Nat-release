@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KEYBOARD_BEHAVIOR } from '@/shared/ui/keyboard';
+import { KeyboardAvoider } from '@/shared/ui/KeyboardAvoider';
 
 /**
  * A sheet from the bottom over a dim backdrop, as web's grocery sheets are drawn
@@ -22,10 +22,7 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_BEHAVIOR}
-      >
+      <KeyboardAvoider style={{ flex: 1 }}>
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.25)' }}>
           <Pressable
             accessibilityLabel="Close"
@@ -57,7 +54,7 @@ export function BottomSheet({
             {children}
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Modal>
   );
 }

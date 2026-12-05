@@ -12,4 +12,5 @@ export { Screen, type ScreenProps } from '@/shared/ui/Screen';
 export { ScreenBack } from '@/shared/ui/ScreenBack';
 export { Spacer } from '@/shared/ui/Spacer';
 export { Text, type TextProps } from '@/shared/ui/Text';
-export { KEYBOARD_BEHAVIOR } from '@/shared/ui/keyboard';
+export { KeyboardAvoider } from '@/shared/ui/KeyboardAvoider';
+export { KeyboardScrollView } from '@/shared/ui/KeyboardScrollView';

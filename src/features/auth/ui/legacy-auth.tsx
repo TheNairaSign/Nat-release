@@ -1,25 +1,19 @@
 import type { ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { BrandLogo, KEYBOARD_BEHAVIOR, Screen, Text } from '@/shared/ui';
+import { BrandLogo, KeyboardScrollView, Screen, Text } from '@/shared/ui';
 
 export function LegacyAuthPage({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <Screen padded={false}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_BEHAVIOR}
-      >
-        <ScrollView keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView>
           <BrandLogo
             width={theme.layout.forgotLogoWidth}
             style={{
@@ -57,8 +51,7 @@ export function LegacyAuthPage({ children }: { children: ReactNode }) {
               </View>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
     </Screen>
   );
 }

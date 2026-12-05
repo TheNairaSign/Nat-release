@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  ScrollView,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
 import { Screen } from '@/shared/ui/Screen';
-import { KEYBOARD_BEHAVIOR } from '@/shared/ui';
+import { KeyboardScrollView } from '@/shared/ui/KeyboardScrollView';
 
 export function AuthPage({
   children,
@@ -23,12 +18,7 @@ export function AuthPage({
 
   return (
     <Screen padded={false}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_BEHAVIOR}
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
+      <KeyboardScrollView
           contentContainerStyle={{
             flexGrow: 1,
             paddingHorizontal: theme.layout.pagePadX,
@@ -45,8 +35,7 @@ export function AuthPage({
           >
             {children}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScrollView>
     </Screen>
   );
 }

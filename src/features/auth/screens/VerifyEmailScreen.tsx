@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   TextInput,
   View,
 } from 'react-native';
@@ -14,7 +12,7 @@ import { AuthErrorBanner } from '../ui';
 import { readHttpErrorMessage } from '@/shared/api/errors';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
-import { BrandIllustration, BrandLogo, KEYBOARD_BEHAVIOR, Screen, Text } from '@/shared/ui';
+import { BrandIllustration, BrandLogo, KeyboardScrollView, Screen, Text } from '@/shared/ui';
 
 export function VerifyEmailScreen() {
   const { t } = useTranslation();
@@ -58,11 +56,7 @@ export function VerifyEmailScreen() {
 
   return (
     <Screen padded={false}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={KEYBOARD_BEHAVIOR}
-      >
-        <ScrollView keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView>
           <BrandLogo
             width={theme.layout.forgotLogoWidth}
             style={{
@@ -168,8 +162,7 @@ export function VerifyEmailScreen() {
               </Text>
             </Pressable>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
     </Screen>
   );
 }
