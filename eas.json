@@ -66,6 +66,11 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "bundleIdentifier": "com.natcycle.app",
+        "ascAppId": "6842155939"
+      }
+    }
   }
 }
