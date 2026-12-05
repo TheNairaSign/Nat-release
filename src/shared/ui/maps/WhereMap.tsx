@@ -5,6 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getEnv } from '@/shared/config/env';
 
+/** How often, at most, the pins in view are worked out again while the map moves. */
+const REGION_EVERY_MS = 250;
+
 /** Room around each marker for its glow and badge; see the MarkerView note. */
 const MARKER_BLEED = 24;
 
@@ -141,8 +144,34 @@ export function WhereMap({
   culling?: MarkerCulling | null;
 }) {
   const cameraRef = useRef<Mapbox.Camera>(null);
-  // Where the map is, as of the last time it came to rest.
+  // Where the map is: kept up to date while it moves (a few times a second), so pins come
+  // in as the person pans or zooms out instead of popping in once they stop.
   const [region, setRegion] = useState<Region | null>(null);
+  const lastRegionAt = useRef(0);
+  const trailing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (trailing.current) clearTimeout(trailing.current);
+  }, []);
+  const trackRegion = (state: Mapbox.MapState, now: boolean) => {
+    const { bounds, center: c, zoom: z } = state.properties;
+    const next = {
+      ne: bounds.ne as [number, number],
+      sw: bounds.sw as [number, number],
+      center: c as [number, number],
+      zoom: z,
+    };
+    if (trailing.current) clearTimeout(trailing.current);
+    const wait = REGION_EVERY_MS - (Date.now() - lastRegionAt.current);
+    if (now || wait <= 0) {
+      lastRegionAt.current = Date.now();
+      setRegion(next);
+    } else {
+      trailing.current = setTimeout(() => {
+        lastRegionAt.current = Date.now();
+        setRegion(next);
+      }, wait);
+    }
+  };
 
   useEffect(() => {
     Mapbox.setAccessToken(getEnv().mapboxToken);
@@ -228,21 +257,14 @@ export function WhereMap({
       logoEnabled={false}
       attributionEnabled={false}
       onCameraChanged={
-        onZoomChange ? (state) => onZoomChange(state.properties.zoom) : undefined
-      }
-      onMapIdle={
-        culling
+        onZoomChange || culling
           ? (state) => {
-              const { bounds, center: c, zoom: z } = state.properties;
-              setRegion({
-                ne: bounds.ne as [number, number],
-                sw: bounds.sw as [number, number],
-                center: c as [number, number],
-                zoom: z,
-              });
+              onZoomChange?.(state.properties.zoom);
+              if (culling) trackRegion(state, false);
             }
           : undefined
       }
+      onMapIdle={culling ? (state) => trackRegion(state, true) : undefined}
     >
       {cameraMode === 'follow' && frame && bounds ? (
         <Mapbox.Camera

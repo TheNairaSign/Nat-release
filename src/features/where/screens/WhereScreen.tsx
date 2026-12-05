@@ -68,7 +68,10 @@ const PIN_SCALE = 1.2;
  * Every point is a dot the map draws itself; the points in view get full pins as views.
  * (Pictures drawn by the map, Nov 18, came out blank on phones: see MarkerCulling.)
  */
-const PIN_CULLING = { viewMinZoom: DOT_MARKER_MAX_ZOOM, maxViews: 150 };
+const PIN_CULLING = { viewMinZoom: DOT_MARKER_MAX_ZOOM, maxViews: 250 };
+
+/** Set once Where has asked for location by itself (web asks once too, in the browser). */
+const LOCATION_ASKED_KEY = 'where.location-asked';
 
 export function WhereScreen({
   guest = false,
@@ -140,8 +143,14 @@ export function WhereScreen({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      await location.requestPermission();
-      const position = await location.getCurrentPosition();
+      // Asked once on its own; after that only the locate button asks, so someone who
+      // said no (or "only this time") isn't asked every time the map opens.
+      const asked = await kv.get<boolean>(LOCATION_ASKED_KEY).catch(() => null);
+      if (!asked) {
+        await kv.set(LOCATION_ASKED_KEY, true).catch(() => undefined);
+        await location.requestPermission().catch(() => false);
+      }
+      const position = await location.getCurrentPosition().catch(() => null);
       if (cancelled) return;
       if (position) {
         setOrigin(position);
@@ -152,7 +161,7 @@ export function WhereScreen({
     return () => {
       cancelled = true;
     };
-  }, [location]);
+  }, [location, kv]);
 
   const chipsQuery = useQuery({
     queryKey: whereChipsQueryKey,

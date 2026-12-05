@@ -452,7 +452,9 @@ function QuickDropCard(props: CardProps) {
   const { linking } = usePorts();
   const { height: windowHeight } = useWindowDimensions();
   const branches = place.extraLocations ?? [];
-  const [branchesOpen, setBranchesOpen] = useState(initialBranchIndex !== null);
+  // Closed until asked for, even from a branch's own pin, as web: open, the list hid the
+  // place's own details (Bamidele, Dec 4).
+  const [branchesOpen, setBranchesOpen] = useState(false);
   const [branchIndex, setBranchIndex] = useState<number | null>(initialBranchIndex);
   const [showAllMaterials, setShowAllMaterials] = useState(false);
   const branch: WhereBranch | null = branchIndex === null ? null : (branches[branchIndex] ?? null);
