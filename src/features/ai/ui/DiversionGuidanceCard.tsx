@@ -82,11 +82,14 @@ function LimeChevron() {
  */
 export function DiversionGuidanceCard({
   guidance,
+  onOpen,
 }: {
   guidance: DiversionGuidance;
+  /** Opens one of our pages. Not straight to the route: a guest's map is /guest/where. */
+  onOpen: (href: string) => void;
 }) {
   const theme = useTheme();
-  const { http, location, navigation, linking } = usePorts();
+  const { http, location, linking } = usePorts();
   const { steps, elsewhere, caution, material } = guidance;
   const mapsPlaces = guidance.nearby ?? [];
   const [places, setPlaces] = useState<NearbyDropoff[] | null>(null);
@@ -198,7 +201,7 @@ export function DiversionGuidanceCard({
                   key={place.id}
                   testID={`ai-nearby-${place.id}`}
                   // Opens the place on our own map, not an outside maps app.
-                  onPress={() => navigation.navigate(wherePlaceHref(place, material))}
+                  onPress={() => onOpen(wherePlaceHref(place, material))}
                   style={row}
                 >
                   <MapPinGlyph color="#1F5D20" size={16} />
@@ -224,7 +227,7 @@ export function DiversionGuidanceCard({
             </View>
             <Pressable
               onPress={() =>
-                navigation.navigate(`/where?materialType=${encodeURIComponent(material)}`)
+                onOpen(`/where?materialType=${encodeURIComponent(material)}`)
               }
               style={{ marginTop: 8 }}
             >
@@ -327,7 +330,7 @@ export function DiversionGuidanceCard({
             {events.map((event) => (
               <Pressable
                 key={event.id}
-                onPress={() => navigation.navigate(`/campaigns/${event.id}`)}
+                onPress={() => onOpen(`/campaigns/${event.id}`)}
                 style={row}
               >
                 <CalendarGlyph color="#1F5D20" size={16} />

@@ -43,6 +43,7 @@ export function AiChatPanel({
   onSend,
   onChip,
   onAction,
+  onOpen,
   onOption,
   onClear,
   onBack,
@@ -58,6 +59,8 @@ export function AiChatPanel({
   onSend: () => void;
   onChip: (prompt: string) => void;
   onAction: (action: AiAction) => void;
+  /** A link inside a reply (a nearby drop-off, an event): the screen decides where guests go. */
+  onOpen: (href: string) => void;
   /** A picked option, with the message it came from (its context goes back with it). */
   onOption: (option: string, message: AiMessage) => void;
   onClear: () => void;
@@ -349,7 +352,7 @@ export function AiChatPanel({
                     </Text>
                   ) : null}
                   {message.guidance ? (
-                    <DiversionGuidanceCard guidance={message.guidance} />
+                    <DiversionGuidanceCard guidance={message.guidance} onOpen={onOpen} />
                   ) : null}
                   {message.recipe ? (
                     <RecipeCard
