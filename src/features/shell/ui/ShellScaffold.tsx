@@ -76,9 +76,6 @@ export function ShellScaffold({
           }
           // Guests get a few free DiVA questions before being asked to sign up.
           onAiPress={() => navigation.navigate(guest ? '/guest/ai' : '/ai')}
-          onWasteAppsPress={() =>
-            navigation.navigate(guest ? '/guest/waste-apps' : '/waste-apps')
-          }
           onNotificationsPress={
             guest
               ? undefined

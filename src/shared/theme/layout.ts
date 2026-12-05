@@ -30,6 +30,8 @@ export const layout = {
   legacyLogoTop: 64,
   headerLogoHeight: 32,
   headerContentOffset: 96,
+  /** The header under the status bar: the 48pt orb button and 12pt below it, plus 8pt of air. */
+  headerBarHeight: 68,
   tabDisc: 40,
   tabBarRadius: 28,
   aiOrb: 40,

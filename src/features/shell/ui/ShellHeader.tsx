@@ -33,7 +33,6 @@ export function ShellHeader({
 
   return (
     <View
-      pointerEvents="box-none"
       style={{
         position: 'absolute',
         top: 0,
@@ -41,6 +40,8 @@ export function ShellHeader({
         right: 0,
         zIndex: 30,
         alignItems: 'center',
+        // Solid, so the page scrolling up under it never shows through (Bamidele, Dec 4).
+        backgroundColor: theme.color.bg,
       }}
     >
       <View
@@ -53,7 +54,6 @@ export function ShellHeader({
           paddingHorizontal: theme.layout.pagePadX,
           paddingBottom: theme.space[3],
           paddingTop: Math.max(theme.space[3], insets.top),
-          backgroundColor: scrolled ? 'rgba(255,255,255,0.95)' : 'transparent',
           ...(scrolled ? theme.shadow.sm : theme.shadow.none),
         }}
       >
