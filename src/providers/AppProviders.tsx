@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { QueryClientProvider } from '@/shared/adapters/react-query';
 
 import { createHttpClient } from '@/shared/adapters/http.expo-fetch';
@@ -64,12 +65,15 @@ const ports = {
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider>
-      <PortsProvider ports={ports}>
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      </PortsProvider>
-    </ThemeProvider>
+    // Follows the keyboard for KeyboardAvoider and KeyboardScrollView (shared/ui).
+    <KeyboardProvider>
+      <ThemeProvider>
+        <PortsProvider ports={ports}>
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        </PortsProvider>
+      </ThemeProvider>
+    </KeyboardProvider>
   );
 }

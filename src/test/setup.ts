@@ -7,6 +7,11 @@ process.env.EXPO_PUBLIC_URS_API_URL ??= 'https://urs.example/api/v1';
 process.env.EXPO_PUBLIC_URS_API_KEY ??= 'test-urs-key';
 process.env.EXPO_PUBLIC_APP_VARIANT ??= 'development';
 
+jest.mock('react-native-keyboard-controller', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('react-native-keyboard-controller/jest'),
+);
+
 jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(),
   getItem: jest.fn(),
