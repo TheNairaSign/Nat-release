@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, useWindowDimensions } from 'react-native';
 
@@ -24,6 +24,9 @@ import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { BrandIllustration, BrandLogo, Text } from '@/shared/ui';
 
+/** The email last signed in with, filled in next time (the password is the phone's to keep). */
+const LAST_EMAIL_KEY = 'auth.last-email';
+
 export function SignInScreen({
   redirectTo = '/home',
 }: {
@@ -39,6 +42,21 @@ export function SignInScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    void kv
+      .get<string>(LAST_EMAIL_KEY)
+      .catch(() => null)
+      .then((last) => {
+        if (!cancelled && typeof last === 'string' && last) {
+          setEmail((current) => current || last);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [kv]);
 
   const illustrationHeight = Math.min(
     height * theme.layout.illustrationVh,
@@ -65,7 +83,9 @@ export function SignInScreen({
     setPending(true);
     setError('');
     try {
-      await signedIn(await signIn(http, email.trim(), password));
+      const session = await signIn(http, email.trim(), password);
+      await kv.set(LAST_EMAIL_KEY, email.trim()).catch(() => undefined);
+      await signedIn(session);
     } catch (caught) {
       setError(readHttpErrorMessage(caught, t('signInFailed')));
     } finally {
