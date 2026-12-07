@@ -151,6 +151,14 @@ describe('resolveMarker', () => {
 });
 
 describe('markerSpecForPlace', () => {
+  it("draws the place's icon material over its display primary, as web does", () => {
+    const spec = markerSpecForPlace(
+      { kind: 'simple', materials: ['plastic'], iconMaterial: 'fabrics' },
+      { size: 45 },
+    );
+    expect(spec.glyph).toBe(markerSpecForPlace({ kind: 'simple', materials: ['fabrics'] }, { size: 45 }).glyph);
+  });
+
   it('renders an event as the orange event pin, rainbow when open, grey when ended', () => {
     const spec = markerSpecForPlace(
       { kind: 'campaign', materials: ['plastic'], phase: 'live' },

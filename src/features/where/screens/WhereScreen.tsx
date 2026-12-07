@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StatusBar, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
@@ -18,6 +18,7 @@ import {
   markerSpecForPlace,
   pickPlaceById,
   recordMaterialType,
+  registeredIconUrls,
   searchMaterialTypes,
   searchOrganizations,
   searchPlaces,
@@ -67,8 +68,11 @@ const PIN_SCALE = 1.2;
 /**
  * Every point is a dot the map draws itself; the points in view get full pins as views.
  * (Pictures drawn by the map, Nov 18, came out blank on phones: see MarkerCulling.)
+ * 400: around Hartford alone there are about 720 pins with branches, and web shows every
+ * one as an icon once zoomed in past the dots (Dec 5: "when you zoom out, we're supposed
+ * to show the icons"); 250 left the edges of a county view as dots.
  */
-const PIN_CULLING = { viewMinZoom: DOT_MARKER_MAX_ZOOM, maxViews: 250 };
+const PIN_CULLING = { viewMinZoom: DOT_MARKER_MAX_ZOOM, maxViews: 400 };
 
 /** Set once Where has asked for location by itself (web asks once too, in the browser). */
 const LOCATION_ASKED_KEY = 'where.location-asked';
@@ -167,6 +171,12 @@ export function WhereScreen({
     queryKey: whereChipsQueryKey,
     queryFn: () => fetchWhereChips(http),
   });
+  // The chips bring URS's material icons; load them now so pins show their icon as soon
+  // as they're drawn, not a blank body that fills in later.
+  useEffect(() => {
+    if (!chipsQuery.data) return;
+    for (const url of registeredIconUrls()) void Image.prefetch(url).catch(() => false);
+  }, [chipsQuery.data]);
   const selectedMaterial =
     materialOverride === undefined
       ? chipsQuery.data && type
@@ -499,13 +509,28 @@ export function WhereScreen({
             );
           }}
         </WhereMap>
+        {/* Dec 5: the top needs its own white background; pins ran under the clock and the
+            panel. Web on a phone has the site's white header there. */}
+        <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+        <View
+          testID="where-status-bar"
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: '#ffffff',
+          }}
+        />
         <View
           style={{
             position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
-            paddingTop: Math.max(8, insets.top),
+            paddingTop: insets.top + 8,
             paddingHorizontal: 12,
           }}
         >

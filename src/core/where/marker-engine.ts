@@ -480,6 +480,7 @@ export function markerSpecForPlace(
   place: {
     kind: 'regular' | 'simple' | 'campaign';
     materials: string[];
+    iconMaterial?: string;
     platformClass?: string;
     isActive?: boolean;
     phase?: MarkerVariant;
@@ -517,6 +518,8 @@ export function markerSpecForPlace(
     // `recordMaterialType` maps a missing/"all" primary onto plastic; here we
     // keep the raw value so "all" resolves to the Recycle glyph as on web.
     materialType: primary ?? '',
+    // Web: `iconMaterialType={location.iconMaterialType}` wins over the display primary.
+    iconMaterialType: place.iconMaterial || undefined,
     secondaryMaterialType: secondary,
     isInactive: place.isActive === false,
     size: options.size,

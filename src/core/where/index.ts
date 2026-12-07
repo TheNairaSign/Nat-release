@@ -53,7 +53,9 @@ export {
 } from './campaign';
 export { isCoveredPosition } from './coverage';
 export {
+  drawableIconUrl,
   registerMaterialVisuals,
+  registeredIconUrls,
   resolveMaterialVisual,
   type MaterialVisual,
 } from './material-visuals';

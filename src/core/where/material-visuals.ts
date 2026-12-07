@@ -79,6 +79,25 @@ export const MATERIAL_VISUAL_DEFAULTS: Record<string, MaterialVisual> = {
   other: { colorHex: '#16A34A' },
 };
 
+/**
+ * URS's material icons are SVG files on Cloudinary. React Native's Image can't draw SVG, so a
+ * pin got only its coloured body with nothing inside it. Cloudinary turns the same file into a
+ * PNG when asked (`f_png`), padded to a square on a clear background. An SVG from anywhere else
+ * gives null, so the pin uses its own glyph instead.
+ */
+export function drawableIconUrl(url?: string | null): string | null {
+  const raw = url == null ? '' : String(url).trim();
+  if (!raw) return null;
+  const path = raw.split(/[?#]/)[0] ?? '';
+  if (!/\.svg$/i.test(path)) return raw;
+  const marker = '/image/upload/';
+  const at = raw.indexOf(marker);
+  if (!/res\.cloudinary\.com/i.test(raw) || at < 0) return null;
+  const head = raw.slice(0, at + marker.length);
+  const tail = raw.slice(at + marker.length).replace(/\.svg(?=$|[?#])/i, '.png');
+  return `${head}f_png,w_96,h_96,c_pad,b_transparent/${tail}`;
+}
+
 const ursVisuals = new Map<string, MaterialVisual>();
 
 const keyOf = (value: string) => String(value || '').toLowerCase().trim();
@@ -95,7 +114,7 @@ export function registerMaterialVisuals(
   for (const entry of entries) {
     const category = keyOf(entry.category || entry.name || '');
     if (!category) continue;
-    const iconUrl = entry.iconUrl == null ? null : String(entry.iconUrl).trim() || null;
+    const iconUrl = drawableIconUrl(entry.iconUrl);
     const colorHex = normalizeColorHex(entry.colorHex);
     const prev = ursVisuals.get(category) ?? {};
     ursVisuals.set(category, {
@@ -103,6 +122,13 @@ export function registerMaterialVisuals(
       colorHex: colorHex ?? prev.colorHex ?? null,
     });
   }
+}
+
+/** Every URS icon known so far, so the screen can load them before the pins need them. */
+export function registeredIconUrls(): string[] {
+  const urls = new Set<string>();
+  for (const visual of ursVisuals.values()) if (visual.iconUrl) urls.add(visual.iconUrl);
+  return [...urls];
 }
 
 export function clearMaterialVisuals(): void {

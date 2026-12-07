@@ -41,6 +41,8 @@ export type WherePlace = {
   lng: number;
   organizationName?: string;
   materials: string[];
+  /** The material whose icon the pin shows when set (web passes `iconMaterialType`). */
+  iconMaterial?: string;
   record: boolean;
   tag?: string;
   description?: string;

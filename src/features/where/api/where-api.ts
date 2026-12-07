@@ -309,6 +309,7 @@ export async function fetchWherePlaces(
         contactNumber:
           typeof raw.contactNumber === 'string' ? raw.contactNumber : undefined,
         bulkMaterials: bulk,
+        iconMaterial: fields.iconMaterialType ?? undefined,
         website: typeof raw.website === 'string' ? raw.website : undefined,
         viewCount: Number(raw.viewCount) || 0,
         maxItemsPerDropOff:
