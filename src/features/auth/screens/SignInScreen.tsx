@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
 import type { Session } from '@/core/session';
@@ -24,8 +24,28 @@ import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { BrandIllustration, BrandLogo, Text } from '@/shared/ui';
 
-/** The email last signed in with, filled in next time (the password is the phone's to keep). */
-const LAST_EMAIL_KEY = 'auth.last-email';
+/**
+ * The last email sign-in, filled in next time: the email always, the password too when
+ * "Remember me" was on. Kept in SecureStore (the phone's keychain), as the session is:
+ * Android's own password manager didn't offer to save it (Bamidele, Dec 6).
+ */
+const SAVED_LOGIN_KEY = 'auth.saved-login';
+
+type SavedLogin = { email: string; password?: string };
+
+function readSavedLogin(raw: string | null): SavedLogin | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<SavedLogin>;
+    if (typeof value.email !== 'string' || !value.email) return null;
+    return {
+      email: value.email,
+      ...(typeof value.password === 'string' && value.password ? { password: value.password } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function SignInScreen({
   redirectTo = '/home',
@@ -35,28 +55,31 @@ export function SignInScreen({
   const { t } = useTranslation();
   const theme = useTheme();
   const { height } = useWindowDimensions();
-  const { http, navigation, kv } = usePorts();
+  const { http, navigation, kv, secureStore } = usePorts();
   const { persist } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [remember, setRemember] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    void kv
-      .get<string>(LAST_EMAIL_KEY)
+    void secureStore
+      .get(SAVED_LOGIN_KEY)
       .catch(() => null)
-      .then((last) => {
-        if (!cancelled && typeof last === 'string' && last) {
-          setEmail((current) => current || last);
-        }
+      .then((raw) => {
+        const saved = readSavedLogin(raw);
+        if (cancelled || !saved) return;
+        setEmail((current) => current || saved.email);
+        if (saved.password) setPassword((current) => current || saved.password!);
+        else setRemember(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [kv]);
+  }, [secureStore]);
 
   const illustrationHeight = Math.min(
     height * theme.layout.illustrationVh,
@@ -84,7 +107,8 @@ export function SignInScreen({
     setError('');
     try {
       const session = await signIn(http, email.trim(), password);
-      await kv.set(LAST_EMAIL_KEY, email.trim()).catch(() => undefined);
+      const saved: SavedLogin = remember ? { email: email.trim(), password } : { email: email.trim() };
+      await secureStore.set(SAVED_LOGIN_KEY, JSON.stringify(saved)).catch(() => undefined);
       await signedIn(session);
     } catch (caught) {
       setError(readHttpErrorMessage(caught, t('signInFailed')));
@@ -154,10 +178,40 @@ export function SignInScreen({
           </View>
         </AuthFieldCard>
 
-        <AuthTextLink
-          label={t('forgotPassword')}
-          onPress={() => navigation.navigate('/forgot-password')}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Pressable
+            testID="sign-in-remember"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: remember }}
+            onPress={() => setRemember((value) => !value)}
+            hitSlop={8}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2], paddingHorizontal: 4 }}
+          >
+            <View
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: 4,
+                borderWidth: 1.5,
+                borderColor: remember ? theme.color.accent : theme.color.inputBorder,
+                backgroundColor: remember ? theme.color.accent : theme.color.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {remember ? (
+                <Text style={{ color: theme.color.accentText, fontSize: 11 }}>✓</Text>
+              ) : null}
+            </View>
+            <Text variant="small" muted>
+              Remember me
+            </Text>
+          </Pressable>
+          <AuthTextLink
+            label={t('forgotPassword')}
+            onPress={() => navigation.navigate('/forgot-password')}
+          />
+        </View>
 
         <AuthSplitCta
           secondary={{
