@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { GuestSignInModal } from '@/features/auth';
-import { WhereScreen, type WhereSignInIntent } from '@/features/where';
+import { linkKey, WhereScreen, type WhereSignInIntent } from '@/features/where';
 
 function first(value?: string | string[]): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -22,6 +22,8 @@ export default function GuestWhere() {
   return (
     <>
       <WhereScreen
+        // A new link (DiVA's nearest drop-off) starts the map afresh; see the member route.
+        key={linkKey(params)}
         guest
         type={first(params.type) ?? first(params.materialType)}
         organization={first(params.organization)}

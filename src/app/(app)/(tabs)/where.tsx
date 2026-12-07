@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { WhereScreen } from '@/features/where';
+import { linkKey, WhereScreen } from '@/features/where';
 
 function first(value?: string | string[]): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -18,6 +18,9 @@ export default function WhereRoute() {
   }>();
   return (
     <WhereScreen
+      // Where is a tab that stays mounted: a new link (DiVA's nearest drop-off, a material)
+      // starts it afresh, or it kept the old pick and the link selected nothing.
+      key={linkKey(params)}
       type={first(params.type) ?? first(params.materialType)}
       organization={first(params.organization)}
       locationId={first(params.locationId)}
