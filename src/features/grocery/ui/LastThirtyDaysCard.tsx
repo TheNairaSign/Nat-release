@@ -10,7 +10,7 @@ import {
 } from '@/core/grocery';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui';
-import { ChevronDownGlyph } from '@/shared/ui/icons/featherGlyphs';
+import { ChevronDownGlyph, ChevronRightGlyph } from '@/shared/ui/icons/featherGlyphs';
 
 /** One side of the split bar, 23 tall, with a faint highlight running along it. */
 function Bar({ color, grow }: { color: string; grow: number }) {
@@ -34,38 +34,45 @@ function Bar({ color, grow }: { color: string; grow: number }) {
           top: 8,
           height: 6,
           borderRadius: 3,
-          backgroundColor: 'rgba(255,255,255,0.2)',
+          backgroundColor: 'rgba(255,255,255,0.17)',
         }}
       />
     </View>
   );
 }
 
+const RED = '#A8353A';
+const GREEN = '#27591F';
+
 /**
- * "Last 30 days" (prototype Flow 3, "Current list"; web components/grocery/
- * LastThirtyDaysCard): a 150-tall card at 45% #F0EFF0, the diverted share large on the
- * left with "Diverted" beside it, the landfilled share small and red on the right, and a
- * split bar under them — green for diverted, red for landfilled.
+ * "Last 30 days" (Bamidele's Dec 7 design; web components/grocery/LastThirtyDaysCard): a
+ * 175-tall card at 45% #F0EFF0, the diverted share large on the left with "Diverted" beside
+ * it, the landfilled share small and red on the right, a split bar under them (green for
+ * diverted, red for landfilled), and two pills at the foot:
  *
- * "What went to waste" opens the card (Nov 25 meeting: an expanded panel, not a new tab):
- * the foods wasted most, and what to buy less of. Closed, the button already says the gist
- * ("Buy fewer bananas and 3 other foods", Dec 1 meeting).
+ * - "See most wasted", pink with a red count badge, opens the card (Nov 25 meeting: an
+ *   expanded panel, not a new tab): the foods wasted most, and what to buy less of.
+ * - "Make new recipe", on a blue-mint-cream wash, opens the recipe sheet.
  */
 export function LastThirtyDaysCard({
   share,
   foods,
   buyLess = [],
+  onMakeRecipe,
 }: {
   share: number;
   /** Absent from older servers: then the card doesn't open. */
   foods?: GroceryFoodWaste[];
   buyLess?: GroceryFoodWaste[];
+  /** Shown when there's something to cook with. */
+  onMakeRecipe?: () => void;
 }) {
   const theme = useTheme();
   const diverted = Math.round(Math.min(1, Math.max(0, share)) * 100);
   const landfilled = 100 - diverted;
   const [open, setOpen] = useState(false);
   const summary = foods ? wasteSummary(foods, buyLess) : null;
+  const both = Boolean(foods && onMakeRecipe);
 
   return (
     <View
@@ -77,7 +84,7 @@ export function LastThirtyDaysCard({
         backgroundColor: 'rgba(240,239,240,0.45)',
       }}
     >
-      <View style={{ height: 150 }}>
+      <View style={{ height: foods || onMakeRecipe ? 175 : 126 }}>
         <Text style={{ position: 'absolute', left: 49, top: 18, fontSize: 12, lineHeight: 14, color: '#1E0D2A' }}>
           Last 30 days
         </Text>
@@ -101,7 +108,7 @@ export function LastThirtyDaysCard({
             fontSize: 12,
             lineHeight: 14,
             fontFamily: theme.font.bold,
-            color: '#9F2530',
+            color: '#923034',
           }}
         >
           {`${landfilled}%\nlandfilled`}
@@ -109,41 +116,82 @@ export function LastThirtyDaysCard({
 
         {/* Green reads first, so it sits on the left. */}
         <View style={{ position: 'absolute', left: 29, right: 31, top: 88, flexDirection: 'row', gap: 2 }}>
-          {diverted > 0 ? <Bar color="#0A5A14" grow={diverted} /> : null}
-          {landfilled > 0 ? <Bar color="#B72735" grow={landfilled} /> : null}
+          {diverted > 0 ? <Bar color={GREEN} grow={diverted} /> : null}
+          {landfilled > 0 ? <Bar color={RED} grow={landfilled} /> : null}
         </View>
 
-        {foods ? (
-          <Pressable
-            testID="grocery-stats-toggle"
-            onPress={() => setOpen((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            accessibilityLabel={open ? 'Hide what went to waste' : `What went to waste${summary ? `: ${summary}` : ''}`}
-            hitSlop={8}
-            style={{
-              position: 'absolute',
-              left: 41,
-              right: 41,
-              top: 115,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              paddingHorizontal: 8,
-              paddingVertical: 3,
-            }}
-          >
-            <Text
-              numberOfLines={1}
-              style={{ flexShrink: 1, fontSize: 12, lineHeight: 16, fontFamily: theme.font.bold, color: '#1E0D2A' }}
+        <View style={{ position: 'absolute', left: 29, right: 24, top: 126, flexDirection: 'row', gap: 7 }}>
+          {foods ? (
+            <Pressable
+              testID="grocery-stats-toggle"
+              onPress={() => setOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              accessibilityLabel={open ? 'Hide what went to waste' : `See most wasted${summary ? `: ${summary}` : ''}`}
+              style={{
+                ...(both ? { flexGrow: 160, flexBasis: 0 } : { width: 160 }),
+                height: 37,
+                borderRadius: 999,
+                backgroundColor: '#F3E1E2',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingLeft: foods.length > 0 ? 7 : 16,
+                paddingRight: 12,
+              }}
             >
-              {open ? 'Hide' : (summary ?? 'What went to waste')}
-            </Text>
-            <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
-              <ChevronDownGlyph color="#1E0D2A" size={14} />
-            </View>
-          </Pressable>
-        ) : null}
+              {foods.length > 0 ? (
+                <View
+                  style={{
+                    width: 23,
+                    height: 23,
+                    borderRadius: 12,
+                    backgroundColor: RED,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, lineHeight: 14, fontFamily: theme.font.bold, color: '#FFFFFF' }}>
+                    {foods.length > 9 ? '9+' : foods.length}
+                  </Text>
+                </View>
+              ) : null}
+              <Text numberOfLines={1} style={{ flexShrink: 1, flexGrow: 1, fontSize: 12, lineHeight: 15, color: RED }}>
+                See most wasted
+              </Text>
+              <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+                <ChevronDownGlyph color={RED} size={14} weight={3} />
+              </View>
+            </Pressable>
+          ) : null}
+
+          {onMakeRecipe ? (
+            <Pressable
+              testID="grocery-make-recipe"
+              onPress={onMakeRecipe}
+              accessibilityRole="button"
+              accessibilityLabel="Make new recipe"
+              style={{
+                ...(both ? { flexGrow: 138, flexBasis: 0 } : { width: 160 }),
+                height: 37,
+                borderRadius: 999,
+                experimental_backgroundImage: 'linear-gradient(90deg, #DFEBFA 0%, #DAF8EA 50%, #F6EAD1 100%)',
+                backgroundColor: '#DAF8EA',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 4,
+                paddingLeft: 16,
+                paddingRight: 13,
+              }}
+            >
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, lineHeight: 15, color: GREEN }}>
+                Make new recipe
+              </Text>
+              <ChevronRightGlyph color={GREEN} size={14} weight={3} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {foods && open ? (

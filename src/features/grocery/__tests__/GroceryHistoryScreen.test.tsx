@@ -102,6 +102,10 @@ describe('GroceryHistoryScreen', () => {
     await renderWithProviders(<GroceryHistoryScreen />, { ports: { http: port } });
     await waitFor(() => expect(screen.getByTestId('grocery-stats-toggle')).toBeTruthy());
     expect(screen.queryByTestId('grocery-stats-panel')).toBeNull();
+    // The pills at the card's foot: the count of foods wasted, and the recipe sheet.
+    expect(screen.getByText('See most wasted')).toBeTruthy();
+    expect(screen.getByText('1')).toBeTruthy();
+    expect(screen.getByText('Make new recipe')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('grocery-stats-toggle'));
     expect(screen.getByText('Eggs')).toBeTruthy();
     expect(screen.getByText('3 of 4 wasted')).toBeTruthy();

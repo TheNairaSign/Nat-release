@@ -309,13 +309,18 @@ export function GroceryHistoryScreen() {
         ) : null}
 
         {!loading && hasStats && stats ? (
-          <LastThirtyDaysCard share={stats.savedShare ?? 0} foods={stats.foods} buyLess={stats.buyLess} />
+          <LastThirtyDaysCard
+            share={stats.savedShare ?? 0}
+            foods={stats.foods}
+            buyLess={stats.buyLess}
+            onMakeRecipe={expiring.length > 0 ? () => setMakingRecipe(true) : undefined}
+          />
         ) : null}
 
-        {!loading && expiring.length > 0 ? (
-          // "Make a recipe →": a 132×36 lime pill hanging off the stats card's foot. It opens
-          // the recipe sheet, not the chat.
-          <View style={hasStats ? { zIndex: 10, marginTop: -17, paddingLeft: 177 } : { marginBottom: 16, alignItems: 'flex-end' }}>
+        {!loading && !hasStats && expiring.length > 0 ? (
+          // No stats card yet: "Make a recipe →" on its own. With the card, the button is in it.
+          // It opens the recipe sheet, not the chat.
+          <View style={{ marginBottom: 16, alignItems: 'flex-end' }}>
             <Pressable
               testID="grocery-make-recipe"
               onPress={() => setMakingRecipe(true)}

@@ -297,11 +297,20 @@ export function ShareGlyph({ color, size }: FeatherGlyphProps) {
   );
 }
 
-/** FiChevronDown */
-export function ChevronDownGlyph({ color, size }: FeatherGlyphProps) {
+/** FiChevronDown; `weight` thickens the stroke (Feather's is 2). */
+export function ChevronDownGlyph({ color, size, weight = 2 }: FeatherGlyphProps & { weight?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Polyline points="6 9 12 15 18 9" stroke={color} {...stroke} />
+      <Polyline points="6 9 12 15 18 9" stroke={color} {...stroke} strokeWidth={weight} />
+    </Svg>
+  );
+}
+
+/** FiChevronRight; `weight` thickens the stroke (Feather's is 2). */
+export function ChevronRightGlyph({ color, size, weight = 2 }: FeatherGlyphProps & { weight?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Polyline points="9 18 15 12 9 6" stroke={color} {...stroke} strokeWidth={weight} />
     </Svg>
   );
 }
