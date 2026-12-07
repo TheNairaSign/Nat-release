@@ -12,8 +12,10 @@ import {
   type GroceryScan,
 } from '@/core/grocery';
 import { askDivaWith, openChatSection, RecipeCard } from '@/features/ai';
+import { friendsKeys, shareWithFriends, withdrawShare } from '@/features/friends';
 import { useQuery, useQueryClient } from '@/shared/api';
 import { readHttpErrorMessage } from '@/shared/api/errors';
+import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui';
@@ -88,6 +90,9 @@ export function GroceryHistoryScreen() {
   const [counting, setCounting] = useState<{ item: GroceryItem; status: SettleStatus } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
+  // Developer mode: food can go to friends before it expires (Nov 25 meeting).
+  const developer = useDeveloperMode();
+  const [shared, setShared] = useState<{ id: string; name: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   // The list and the 30-day summary arrive together, so the page lands in one piece.
@@ -114,6 +119,29 @@ export function GroceryHistoryScreen() {
   const refreshStats = () =>
     void queryClient.invalidateQueries({ queryKey: groceryKeys.stats('month') });
   const fail = (error: unknown, fallback: string) => setProblem(readHttpErrorMessage(error, fallback));
+
+  async function shareItem(item: GroceryItem) {
+    setActing(null);
+    try {
+      const share = await shareWithFriends(http, { groceryItemId: item._id });
+      if (share) setShared({ id: share.id, name: item.name });
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      fail(error, 'Could not share it');
+    }
+  }
+
+  async function unshare() {
+    const last = shared;
+    setShared(null);
+    if (!last) return;
+    try {
+      await withdrawShare(http, last.id);
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      fail(error, 'Could not stop sharing it');
+    }
+  }
 
   const expiring = useMemo(
     () =>
@@ -459,6 +487,16 @@ export function GroceryHistoryScreen() {
         )}
       </ScrollView>
 
+      {shared && !undo ? (
+        <UndoBar
+          bottom={16 + insets.bottom}
+          message={`${shared.name} shared with your friends`}
+          onUndo={() => void unshare()}
+          onDismiss={() => setShared(null)}
+          action={{ label: 'See Friends', onPress: () => navigation.navigate('/friends') }}
+        />
+      ) : null}
+
       {undo ? (
         <UndoBar
           // No DiVA bar under it any more: web's "no nav at all" 1rem.
@@ -501,6 +539,11 @@ export function GroceryHistoryScreen() {
             setActing(null);
             startSettle(acting, 'discarded');
           }}
+          onShare={
+            developer.on && (acting.status === 'active' || acting.status === 'expired')
+              ? () => void shareItem(acting)
+              : undefined
+          }
         />
       ) : null}
 

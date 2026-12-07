@@ -9,6 +9,7 @@ import {
   type SnapStatus,
 } from '@/core/snapdivert';
 import { askDivaWith, openChatSection } from '@/features/ai';
+import { friendsKeys, shareWithFriends, withdrawShare } from '@/features/friends';
 import {
   GroceryAppHeader,
   GroceryHeaderPrimary,
@@ -16,6 +17,7 @@ import {
   createSwipeResponder,
 } from '@/features/grocery';
 import { useQuery, useQueryClient } from '@/shared/api';
+import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui';
@@ -33,10 +35,13 @@ function SnapItemRow({
   item,
   onSettle,
   onDivert,
+  onShare,
 }: {
   item: SnapItem;
   onSettle: (status: Exclude<SnapStatus, 'pending'>) => void;
   onDivert: () => void;
+  /** Developer mode only: offer it to friends. */
+  onShare?: () => void;
 }) {
   const theme = useTheme();
   const { haptics } = usePorts();
@@ -109,9 +114,16 @@ function SnapItemRow({
                 {item.status === 'diverted' ? 'Diverted' : 'Went to landfill'}
               </Text>
             ) : (
-              <Pressable testID={`snap-row-divert-${item._id}`} onPress={onDivert}>
-                <Text style={{ fontSize: 12, color: '#198754', textDecorationLine: 'underline' }}>How to divert?</Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                <Pressable testID={`snap-row-divert-${item._id}`} onPress={onDivert}>
+                  <Text style={{ fontSize: 12, color: '#198754', textDecorationLine: 'underline' }}>How to divert?</Text>
+                </Pressable>
+                {onShare ? (
+                  <Pressable testID={`snap-row-share-${item._id}`} onPress={onShare}>
+                    <Text style={{ fontSize: 12, color: '#6B21A8', textDecorationLine: 'underline' }}>Share with friends</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             )}
           </View>
         </View>
@@ -136,6 +148,29 @@ export function SnapDivertHistoryScreen() {
   const statsQuery = useQuery({ queryKey: snapKeys.stats, queryFn: () => snapStats(http).catch(() => null) });
   const items = itemsQuery.data;
   const stats = statsQuery.data ?? null;
+  // Developer mode: things can go to friends too (Nov 25 meeting).
+  const developer = useDeveloperMode();
+  const [shared, setShared] = useState<{ id: string; name: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function shareItem(item: SnapItem) {
+    setProblem(null);
+    try {
+      const share = await shareWithFriends(http, { snapItemId: item._id });
+      if (share) setShared({ id: share.id, name: item.name });
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      setProblem(error instanceof Error && error.message ? error.message : 'Could not share it');
+    }
+  }
+
+  async function unshare() {
+    const last = shared;
+    setShared(null);
+    if (!last) return;
+    await withdrawShare(http, last.id).catch(() => setProblem('Could not stop sharing it'));
+    void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+  }
 
   const setItems = (update: (list: SnapItem[]) => SnapItem[]) =>
     queryClient.setQueryData<SnapItem[]>(snapKeys.items, (prev) => update(prev ?? []));
@@ -195,6 +230,12 @@ export function SnapDivertHistoryScreen() {
           Swipe left if disposed and right if diverted
         </Text>
 
+        {problem ? (
+          <Pressable onPress={() => setProblem(null)} style={{ marginTop: 12, borderRadius: 12, backgroundColor: '#FEE2E2', padding: 10 }}>
+            <Text style={{ fontSize: 13, color: '#B91C1C' }}>{problem}</Text>
+          </Pressable>
+        ) : null}
+
         {items === undefined ? (
           <Text style={{ paddingVertical: 40, textAlign: 'center', fontSize: 14, color: '#64748B' }}>Loading…</Text>
         ) : shown.length === 0 ? (
@@ -219,11 +260,22 @@ export function SnapDivertHistoryScreen() {
                   askDivaWith(chat.question, chat.context);
                   navigation.navigate('/ai');
                 }}
+                onShare={developer.on ? () => void shareItem(item) : undefined}
               />
             ))}
           </View>
         )}
       </ScrollView>
+
+      {shared && !undo ? (
+        <UndoBar
+          bottom={16 + insets.bottom}
+          message={`${shared.name} shared with your friends`}
+          onUndo={() => void unshare()}
+          onDismiss={() => setShared(null)}
+          action={{ label: 'See Friends', onPress: () => navigation.navigate('/friends') }}
+        />
+      ) : null}
 
       {undo ? (
         <UndoBar

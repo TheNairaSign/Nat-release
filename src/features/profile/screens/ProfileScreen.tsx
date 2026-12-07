@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
 import {
@@ -18,6 +18,7 @@ import { CameraGlyph } from '@/shared/ui/icons/featherGlyphs';
 import { useSession } from '@/features/auth';
 import { TokensStat, useAllowance } from '@/features/tokens';
 import { useQuery } from '@/shared/api';
+import { DEVELOPER_MODE_TAPS, useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, Text, ThingsMatchMark } from '@/shared/ui';
@@ -75,6 +76,20 @@ export function ProfileScreen() {
   // The page appears in one go, as on web: the photo and the token count first, then
   // everything together (or after LOAD_LIMIT_MS, whichever comes first).
   const { allowance, settled: tokensSettled } = useAllowance();
+  const developer = useDeveloperMode();
+  // Seven quick taps on "App Version" turn developer mode on or off.
+  const taps = useRef({ count: 0, last: 0 });
+  const [developerNote, setDeveloperNote] = useState<string | null>(null);
+  const tapVersion = () => {
+    const now = Date.now();
+    const run = now - taps.current.last < 1500 ? taps.current.count + 1 : 1;
+    taps.current = { count: run, last: now };
+    if (run < DEVELOPER_MODE_TAPS) return;
+    taps.current = { count: 0, last: 0 };
+    const next = !developer.on;
+    void developer.setOn(next);
+    setDeveloperNote(next ? 'Developer mode is on: Friends is under Experimental.' : 'Developer mode is off.');
+  };
   const [pictureReady, setPictureReady] = useState(false);
   const [gaveUpWaiting, setGaveUpWaiting] = useState(false);
   useEffect(() => {
@@ -270,6 +285,49 @@ export function ProfileScreen() {
           />
         </Pressable>
       ))}
+      {developer.on ? (
+        <>
+          <Text
+            style={{
+              fontSize: 11,
+              fontFamily: theme.font.semibold,
+              color: theme.color.placeholder,
+              letterSpacing: 1,
+              marginTop: 16,
+              marginBottom: 10,
+              textTransform: 'uppercase',
+            }}
+          >
+            Experimental
+          </Text>
+          <Pressable
+            testID="profile-friends"
+            onPress={() => navigation.navigate('/friends')}
+            style={{
+              minHeight: 56,
+              borderRadius: theme.radius.lg,
+              paddingHorizontal: 14,
+              paddingVertical: 14,
+              marginBottom: 10,
+              backgroundColor: '#FAF5FF',
+              borderWidth: 1,
+              borderColor: '#F3E8FF',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: theme.font.semibold, fontSize: 15, color: '#111111' }}>Friends</Text>
+              <Text variant="small" muted style={{ marginTop: 2 }}>
+                Share food before it expires, and things you don&apos;t need
+              </Text>
+            </View>
+            <ChevronGlyph color={theme.color.placeholder} size={14} direction="right" />
+          </Pressable>
+        </>
+      ) : null}
       <Text
         style={{
           fontSize: 11,
@@ -356,13 +414,16 @@ export function ProfileScreen() {
           Open ThingsMatch App
         </Text>
       </Pressable>
-      <Text
-        variant="caption"
-        muted
-        style={{ textAlign: 'center', marginTop: 16 }}
-      >
-        App Version {PROFILE_APP_VERSION}
-      </Text>
+      <Pressable testID="profile-version" onPress={tapVersion} hitSlop={8} style={{ alignSelf: 'center', marginTop: 16 }}>
+        <Text variant="caption" muted style={{ textAlign: 'center' }}>
+          App Version {PROFILE_APP_VERSION}
+        </Text>
+      </Pressable>
+      {developerNote ? (
+        <Text testID="profile-developer-note" variant="caption" muted style={{ textAlign: 'center', marginTop: 6 }}>
+          {developerNote}
+        </Text>
+      ) : null}
     </ChromeScreen>
   );
 }

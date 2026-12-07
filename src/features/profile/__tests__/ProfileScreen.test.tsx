@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { ProfileScreen } from '@/features/profile';
+import { resetDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { renderWithProviders } from '@/test/render';
 
 function httpForProfile() {
@@ -71,5 +72,23 @@ describe('ProfileScreen', () => {
     expect(screen.queryByText('Rewards')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-tokens'));
     expect(navigate).toHaveBeenCalledWith('/tokens');
+  });
+
+  it('turns developer mode on with seven taps on the version, showing Friends', async () => {
+    resetDeveloperMode();
+    const navigate = jest.fn();
+    await renderWithProviders(<ProfileScreen />, {
+      ports: {
+        http: httpForProfile(),
+        navigation: { navigate, replace() {}, back() {} },
+      },
+    });
+    await waitFor(() => expect(screen.getByTestId('profile-version')).toBeTruthy());
+    expect(screen.queryByTestId('profile-friends')).toBeNull();
+    for (let i = 0; i < 7; i += 1) await fireEvent.press(screen.getByTestId('profile-version'));
+    await waitFor(() => expect(screen.getByTestId('profile-friends')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('profile-friends'));
+    expect(navigate).toHaveBeenCalledWith('/friends');
+    resetDeveloperMode();
   });
 });

@@ -12,6 +12,7 @@ import {
   EditGlyph,
   MinusGlyph,
   PlusGlyph,
+  ShareGlyph,
   UndoGlyph,
   XGlyph,
 } from '@/shared/ui/icons/featherGlyphs';
@@ -75,6 +76,7 @@ export function ItemActionsSheet({
   onRename,
   onUsed,
   onThrown,
+  onShare,
 }: {
   item: GroceryItem;
   onClose: () => void;
@@ -82,6 +84,8 @@ export function ItemActionsSheet({
   onRename: (name: string) => void;
   onUsed: () => void;
   onThrown: () => void;
+  /** Developer mode only: offer it to friends before it expires. */
+  onShare?: () => void;
 }) {
   const theme = useTheme();
   const [renaming, setRenaming] = useState(false);
@@ -163,6 +167,15 @@ export function ItemActionsSheet({
             label="Rename"
             onPress={() => setRenaming(true)}
           />
+          {onShare ? (
+            <Action
+              testID="grocery-action-share"
+              icon={<ShareGlyph color="#0A5A14" size={17} />}
+              label="Share with friends"
+              hint="A friend can save it before it expires"
+              onPress={onShare}
+            />
+          ) : null}
           <Action
             testID="grocery-action-used"
             icon={<CheckGlyph color="#0A5A14" size={18} />}
