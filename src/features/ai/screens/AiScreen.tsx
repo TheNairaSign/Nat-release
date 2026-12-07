@@ -347,16 +347,25 @@ export function AiScreen({
     await historyQuery.refetch();
   }
 
+  /** Leaving the chat: with no landing to go back to, back goes wherever they came from. */
+  function leaveChat() {
+    if (SHOW_DIVA_LANDING && !initialQuestion) setChatOpen(false);
+    else navigation.back();
+  }
+
   if (chatOpen) {
     // Web renders AiChat as `fixed inset-0 z-[60]` — a full-bleed surface over
     // the whole app, bottom nav included. A Modal is the native equivalent;
     // rendering it inline left the tab bar floating on top of the thread.
     return (
       <Modal
+        testID="ai-chat"
         visible
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={() => setChatOpen(false)}
+        // Android's back gesture leaves DiVA like the chat's own back button. Closing only
+        // the chat showed the switched-off landing page (Dec 7: "Remove this page").
+        onRequestClose={leaveChat}
       >
         {/* Web's chat is `fixed inset-0` and full-bleed: each section inside
             pads itself and floors its own safe-area inset. A SafeAreaView plus
@@ -367,12 +376,7 @@ export function AiScreen({
               will happily leave it underneath. Same behaviour as AuthPage. */}
           <KeyboardAvoider style={{ flex: 1 }}>
             <AiChatPanel
-              // With no landing to go back to, back goes wherever they came from.
-              onBack={() =>
-                SHOW_DIVA_LANDING && !initialQuestion
-                  ? setChatOpen(false)
-                  : navigation.back()
-              }
+              onBack={leaveChat}
               onTokens={() => navigation.navigate('/tokens')}
               onLocated={(message, position) => {
                 const ask = message.locationAsk;

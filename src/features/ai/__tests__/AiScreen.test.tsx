@@ -61,6 +61,18 @@ describe('AiScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/where');
   });
 
+  it("leaves DiVA on Android's back gesture, never showing the old landing page", async () => {
+    const back = jest.fn();
+    const { http } = httpForAi(() => WHERE_REPLY);
+    await renderWithProviders(<AiScreen />, {
+      ports: { http, navigation: { navigate() {}, replace() {}, back } },
+    });
+    await waitFor(() => expect(screen.getByTestId('ai-chip-dropoffs')).toBeTruthy());
+    await fireEvent(screen.getByTestId('ai-chat'), 'requestClose');
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('ai-open-history')).toBeNull();
+  });
+
   it("shows what the reply cost, and sends what DiVA needs to count it", async () => {
     const { http, calls } = httpForAi(() => WHERE_REPLY);
     await renderWithProviders(<AiScreen />, { ports: { http } });
