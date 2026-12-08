@@ -11,6 +11,9 @@ import { useEffect } from 'react';
 
 import { AppProviders } from '@/providers/AppProviders';
 
+// A crash on any screen shows what broke and Try again, not a blank page.
+export { CrashScreen as ErrorBoundary } from '@/shared/ui/CrashScreen';
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {

@@ -159,29 +159,29 @@ describe('markerSpecForPlace', () => {
     expect(spec.glyph).toBe(markerSpecForPlace({ kind: 'simple', materials: ['fabrics'] }, { size: 45 }).glyph);
   });
 
-  it('renders an event as the orange event pin, rainbow when open, grey when ended', () => {
-    const spec = markerSpecForPlace(
+  it("renders an event as web's calendar tile: green on, yellow coming up, grey over", () => {
+    const live = markerSpecForPlace(
       { kind: 'campaign', materials: ['plastic'], phase: 'live' },
       { size: 45 },
     );
-    expect(spec.event).toBe('default');
-    expect(spec.shape).toBe('circle');
-    expect(spec.color.bg).toBe('#FF9656');
-    expect(spec.width).toBe(41);
-    expect(spec.secondary).toBeNull();
+    expect(live.event).toBeUndefined();
+    expect(live.shape).toBe('calendar');
+    expect(live.glyph).toBe('CalendarDays');
+    expect(live.color.bg).toBe('#059669');
+    expect(live.iconUrl).toBeNull();
+    // The event's material rides along as the badge, as on web.
+    expect(live.secondary).not.toBeNull();
 
-    const open = markerSpecForPlace(
-      { kind: 'campaign', materials: ['plastic'], phase: 'live' },
-      { size: 56, isHighlighted: true },
-    );
-    expect(open.event).toBe('selected');
-    expect(open.width).toBe(52);
+    expect(
+      markerSpecForPlace({ kind: 'campaign', materials: [], phase: 'upcoming' }, { size: 45 }).color.bg,
+    ).toBe('#F5D74D');
 
     const ended = markerSpecForPlace(
       { kind: 'campaign', materials: [], phase: 'ended' },
       { size: 56, isHighlighted: true },
     );
-    expect(ended.event).toBe('default');
+    expect(ended.color.bg).toBe('#9ca3af');
+    expect(ended.showRing).toBe(false);
     expect(ended.opacity).toBeLessThan(1);
   });
 

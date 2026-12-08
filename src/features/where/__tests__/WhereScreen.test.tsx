@@ -280,6 +280,17 @@ describe('WhereScreen', () => {
     expect(openUrl).toHaveBeenCalled();
   });
 
+  it("hides the points card's search and funnel while Events is showing", async () => {
+    await renderWithProviders(<WhereScreen />, {
+      ports: { http: httpForWhere(jest.fn()), location: locationPort },
+    });
+    const actions = await screen.findByTestId('where-points-actions');
+    expect(actions.props.style.opacity).toBe(1);
+    await fireEvent.press(screen.getByTestId('where-events-card'));
+    await waitFor(() => expect(screen.getByTestId('where-points-actions').props.style.opacity).toBe(0));
+    expect(screen.getByTestId('where-points-actions').props.pointerEvents).toBe('none');
+  });
+
   it('emails a reminder for a campaign', async () => {
     const onReminder = jest.fn();
     await renderWithProviders(<WhereScreen />, {

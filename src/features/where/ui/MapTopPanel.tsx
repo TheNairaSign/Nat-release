@@ -194,7 +194,14 @@ export function MapTopPanel({
                       Where to drop-off, recycle and more
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 4 }}>
+                  {/* With Events showing, only this card's right edge peeks in at the left,
+                      and the funnel looked loose on the map (Dec 8: "The Funnel is off the
+                      card"). Its buttons wait for the card to come back. */}
+                  <View
+                    testID="where-points-actions"
+                    pointerEvents={focus === 'points' ? 'auto' : 'none'}
+                    style={{ flexDirection: 'row', gap: 4, opacity: focus === 'points' ? 1 : 0 }}
+                  >
                     <Pressable
                       testID="where-search"
                       accessibilityRole="button"

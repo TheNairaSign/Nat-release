@@ -2,6 +2,13 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const variant = process.env.APP_VARIANT ?? 'development';
 
+/**
+ * Firebase's Android file, from the EAS file variable GOOGLE_SERVICES_JSON. Without it
+ * Android gives no push token, so the server has nowhere to send pushes (Dec 8: "Push
+ * notification doesn't work yet"). It takes a new build, not an update.
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+
 const variants = {
   development: {
     name: 'Natcycle Dev',
@@ -63,6 +70,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
     },
     android: {
       package: current.package,
+      ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',
         foregroundImage: './assets/images/android-icon-foreground.png',
