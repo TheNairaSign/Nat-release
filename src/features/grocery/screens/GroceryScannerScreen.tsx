@@ -68,7 +68,7 @@ function statusCopy(phase: Phase, error: string | null): string | null {
 export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { http, navigation, speech, camera } = usePorts();
+  const { http, navigation, speech, camera, analytics } = usePorts();
   const viewfinder = useRef<CameraViewfinderHandle>(null);
   const session = useRef<ScanSession | null>(null);
   // Bumped on every new scan and on cancel: results from an older scan are ignored.
@@ -201,6 +201,7 @@ export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
     const finalized = await scanApi.finalize(http, s, next.id);
     setCart(finalized);
     setPhase('done');
+    analytics.track('grocery_scan', { items: finalized.items?.length ?? 0 });
     stopListening.current?.();
     if (guest) setSignup(true);
     else void applyReminderChoices(finalized.id, remindersOff);

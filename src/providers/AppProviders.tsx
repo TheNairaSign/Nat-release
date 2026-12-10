@@ -13,8 +13,9 @@ import { createExpoSpeech } from '@/shared/adapters/speech.expo';
 import { createExpoLinking } from '@/shared/adapters/linking.expo';
 import { createExpoRouterNavigation } from '@/shared/adapters/navigation.expo-router';
 import { createExpoNotifications } from '@/shared/adapters/notifications.expo';
+import { createNatcycleAnalytics } from '@/shared/adapters/analytics.natcycle';
+import { ScreenTracking } from '@/shared/adapters/screen-tracking.expo-router';
 import {
-  createNoopAnalytics,
   createNoopBiometrics,
   createNoopClipboard,
   createNoopCrashReporting,
@@ -37,15 +38,18 @@ const secureStore = createSecureStore();
 const kv = createAsyncStorageStore();
 const getGuestId = createGuestIdSource(kv);
 
+const http = createHttpClient(`${env.apiUrl}/api`, {
+  getToken: () => secureStore.get(SESSION_TOKEN_KEY),
+  getGuestId,
+});
+
 const ports = {
   kv,
   secureStore,
-  http: createHttpClient(`${env.apiUrl}/api`, {
-    getToken: () => secureStore.get(SESSION_TOKEN_KEY),
-    getGuestId,
-  }),
+  http,
   navigation: createExpoRouterNavigation(),
-  analytics: createNoopAnalytics(),
+  // NatCycle's own analytics, the same events as web (Dec 10 meeting).
+  analytics: createNatcycleAnalytics({ http, getGuestId, kv }),
   crash: createNoopCrashReporting(),
   flags: createFeatureFlags(),
   clock: createSystemClock(),
@@ -70,6 +74,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <PortsProvider ports={ports}>
           <QueryClientProvider client={queryClient}>
+            <ScreenTracking />
             {children}
           </QueryClientProvider>
         </PortsProvider>

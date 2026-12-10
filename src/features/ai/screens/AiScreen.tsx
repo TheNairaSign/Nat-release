@@ -101,7 +101,7 @@ export function AiScreen({
   const initialQuestion = handedAsk?.question ?? linkedQuestion;
   const initialContext = handedAsk?.context;
   const theme = useTheme();
-  const { http, navigation, uuid, linking, guestId, location, kv } = usePorts();
+  const { http, navigation, uuid, linking, guestId, location, kv, analytics } = usePorts();
   const queryClient = useQueryClient();
   const { session } = useSession();
   const signedIn = isAuthenticated(session);
@@ -279,6 +279,8 @@ export function AiScreen({
     if (!(await takeGuestQuestion())) return;
     setChatOpen(true);
     setDraft('');
+    // Counted, not the words: Admin → Data shows how many questions, by whom.
+    analytics.track('diva_question', { section });
     const userMessage: AiMessage = {
       id: uuid.v4(),
       role: 'user',

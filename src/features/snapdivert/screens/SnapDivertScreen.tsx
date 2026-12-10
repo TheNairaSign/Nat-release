@@ -224,7 +224,7 @@ function SnapDivaBar({
 export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { http, navigation, camera, location } = usePorts();
+  const { http, navigation, camera, location, analytics } = usePorts();
   const viewfinder = useRef<CameraViewfinderHandle>(null);
   const run = useRef(0);
   const lastPhoto = useRef<PreparedPhoto | null>(null);
@@ -274,6 +274,7 @@ export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
       if (mine !== run.current) return;
       setPhotoUrl(url);
       setItems(kept);
+      analytics.track('snap_scan', { items: kept.length });
       setTagsHidden(false);
       setPhase('results');
     } catch (err) {

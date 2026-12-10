@@ -15,7 +15,7 @@ import type { Speech } from '@/shared/ports/speech';
 import type { Uuid } from '@/shared/ports/uuid';
 
 export function createNoopAnalytics(): Analytics {
-  return { track() {}, identify() {} };
+  return { track() {}, screen() {}, identify() {} };
 }
 
 export function createNoopCrashReporting(): CrashReporting {

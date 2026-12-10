@@ -98,7 +98,7 @@ export function WhereScreen({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { http, navigation, location, linking, kv } = usePorts();
+  const { http, navigation, location, linking, kv, analytics } = usePorts();
   const [focus, setFocus] = useState<MapPanelFocus>(
     initialFocus === 'events' || eventId ? 'events' : 'points',
   );
@@ -271,6 +271,20 @@ export function WhereScreen({
       searchOpen ? searchMaterialTypes(chipsQuery.data ?? [], searchQuery) : [],
     [searchOpen, chipsQuery.data, searchQuery],
   );
+  // Admin → Data: what people search for and what found nothing, counted once they stop
+  // typing for a moment (web useLocationSearch).
+  const searchResultCount = visible.length + orgResults.length + materialResults.length;
+  const lastSearchRef = useRef('');
+  useEffect(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!searchOpen || query.length < 2 || query === lastSearchRef.current) return;
+    const timer = setTimeout(() => {
+      lastSearchRef.current = query;
+      analytics.track('where_search', { query, results: searchResultCount });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [analytics, searchOpen, searchQuery, searchResultCount]);
+
   // Counted within 15 miles of the person (web nearEventsCount). With a material picked,
   // an ended event can't take it, so it isn't counted (web campaignTakesMaterial, Nov 18).
   const eventCount = nearEventsCount(
@@ -287,18 +301,22 @@ export function WhereScreen({
     setPicked(place);
     setBranchFocus(null);
     setPickedBranch(null);
-    if (place) setMaterialFocus(null);
-  }, []);
+    if (place) {
+      setMaterialFocus(null);
+      analytics.track('where_place_open', { placeId: place.id, kind: place.kind, name: place.name });
+    }
+  }, [analytics]);
 
   // Tapping a branch pin opens its parent with that branch selected — web's
   // handleSimpleMarkerClick(location.id, extraLocationIndex).
   const pickBranch = useCallback((place: WherePlace, index: number) => {
     const branch = place.extraLocations?.[index];
+    analytics.track('where_place_open', { placeId: place.id, kind: place.kind, name: place.name });
     setPicked(place);
     setPickedBranch(index);
     setBranchFocus(branch ? { lat: branch.lat, lng: branch.lng } : null);
     setMaterialFocus(null);
-  }, []);
+  }, [analytics]);
 
   // Homepage Find Where / chip select: zoom to nearest matching place once.
   useEffect(() => {
@@ -411,6 +429,7 @@ export function WhereScreen({
   }
 
   function onDirections(place: WherePlace) {
+    analytics.track('where_directions', { placeId: place.id, kind: place.kind, name: place.name });
     const platformKey = Platform.OS === 'ios' ? 'ios' : 'android';
     // A chosen branch (or an event's other location) has its own spot, as on web.
     const target = branchFocus ?? { lat: place.lat, lng: place.lng };
@@ -539,6 +558,7 @@ export function WhereScreen({
             organization={orgFilter}
             origin={origin}
             onFocus={(next) => {
+              if (next !== panelFocus) analytics.track('where_tab', { tab: next });
               setFocus(next);
               pick(null);
             }}
@@ -546,6 +566,7 @@ export function WhereScreen({
             chipsLoading={chipsQuery.isPending}
             selectedMaterial={selectedMaterial}
             onSelectMaterial={(material) => {
+              if (material) analytics.track('where_material', { material });
               setMaterialOverride(material);
               pick(null);
               materialFocusKeyRef.current = null;
