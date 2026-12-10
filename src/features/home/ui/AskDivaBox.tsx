@@ -44,7 +44,9 @@ export function AskDivaBox({ onAsk }: { onAsk: (question: string) => void }) {
   const speech = useSpeechInput(useCallback((text: string) => setQuestion(text), []));
 
   return (
-    <View testID="home-ask-diva-box" style={{ marginTop: 30 }}>
+    // Dec 10: higher on the page (it sat under the tab bar on an iPhone) and lifted off the
+    // background with a shadow, so it's easy to find for everyone, older people included.
+    <View testID="home-ask-diva-box" style={{ marginTop: 14 }}>
       <View style={{ height: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
         <Image
           source={require('../../../../assets/images/natcycle-ai.png')}
@@ -65,11 +67,15 @@ export function AskDivaBox({ onAsk }: { onAsk: (question: string) => void }) {
       </View>
 
       <View
+        testID="home-ask-bar"
         style={{
-          marginTop: 22,
+          marginTop: 12,
           height: 68,
           borderRadius: 34,
           backgroundColor: '#ffffff',
+          borderWidth: 1,
+          borderColor: 'rgba(10,90,20,0.10)',
+          boxShadow: '0 8px 24px rgba(10,90,20,0.16), 0 2px 6px rgba(0,0,0,0.08)',
           flexDirection: 'row',
           alignItems: 'center',
         }}
