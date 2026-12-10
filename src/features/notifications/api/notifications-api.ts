@@ -47,7 +47,9 @@ export async function registerDevicePushToken(
   push: DevicePushToken,
 ): Promise<boolean> {
   const response = await http.request({
-    path: '/user/fcm-token',
+    // The member's own account, where the server sends pushes from (Dec 11). The old
+    // /user/fcm-token didn't exist, so no phone was ever registered.
+    path: '/notifications/push-token',
     method: 'POST',
     body: {
       token: push.token,
