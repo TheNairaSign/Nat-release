@@ -55,9 +55,22 @@
         "EXPO_PUBLIC_URS_API_URL": "https://urs-server-production.up.railway.app/api/v1",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "952406685542-on19dndpcpo9che6srr2obddo3290s5j.apps.googleusercontent.com"
       }
+    },
+    "simulator": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "bundleIdentifier": "com.natcycle.app",
+        "ascAppId": "6842155939"
+      }
+    }
   }
 }
