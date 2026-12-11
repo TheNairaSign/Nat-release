@@ -42,6 +42,8 @@ export function HomeActionCards({
   onAskAboutGroceries,
   onNavigate,
   onStartScanning,
+  town = null,
+  onOpenTown,
 }: {
   guest: boolean;
   materialsLoading: boolean;
@@ -56,6 +58,9 @@ export function HomeActionCards({
   onAskAboutGroceries: (items: GroceryItem[]) => void;
   onNavigate: (href: string) => void;
   onStartScanning: () => void;
+  /** The town this member subscribed to on its map link; its card leads (Dec 10). */
+  town?: { id: string; name: string } | null;
+  onOpenTown?: (town: { id: string; name: string }) => void;
 }) {
   const [active, setActive] = useState(0);
   const [pickIds, setPickIds] = useState<string[]>([]);
@@ -185,8 +190,34 @@ export function HomeActionCards({
     />
   );
 
-  const cards =
+  const townCard = town ? (
+    <ActionCardShell
+      key="town"
+      testID="home-card-town"
+      bg={ACTION_CARD_BG.town}
+      centered
+      greeting="Your town"
+      title={town.name}
+      chips={
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)' }}>
+            Drop-off points and waste events near you
+          </Text>
+        </View>
+      }
+      buttons={
+        <ActionCardButtons
+          onAskDiva={() => onAskHowTo(`What can I recycle in ${town.name}?`)}
+          secondaryLabel="Town map"
+          onSecondary={() => onOpenTown?.(town)}
+        />
+      }
+    />
+  ) : null;
+
+  const ordered =
     expiring || outsideCoverage ? [groceryCard, disposeCard] : [disposeCard, groceryCard];
+  const cards = townCard ? [townCard, ...ordered] : ordered;
 
   // Full-bleed, as the prototype: cards 6.6% in, 17pt apart, the next one peeking at
   // the right (9.2%); each card is 84.2% of the screen. Room under them for the

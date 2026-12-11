@@ -62,6 +62,49 @@ describe('HomeScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/where?type=Food');
   });
 
+  it("leads with the member's subscribed town and opens Where on it", async () => {
+    const navigate = jest.fn();
+    const request = jest.fn(async ({ path }: { path: string }) => {
+      if (path === '/profile') {
+        return {
+          status: 200,
+          body: {
+            firstName: 'Ada',
+            isEmailVerified: true,
+            phoneNumber: '555',
+            municipalSubscription: { townId: 'town-1' },
+          },
+        };
+      }
+      if (path === '/municipal/public/towns') {
+        return { status: 200, body: { data: { towns: [{ id: 'town-1', name: 'New Haven' }, { id: 'town-2', name: 'Hamden' }] } } };
+      }
+      return { status: 200, body: [] };
+    });
+
+    await renderWithProviders(<HomeScreen />, {
+      ports: { http: { request }, navigation: { navigate, replace() {}, back() {} }, clock: afternoonClock() },
+    });
+
+    await waitFor(() => expect(screen.getByTestId('home-card-town')).toBeTruthy());
+    expect(screen.getByText('New Haven')).toBeTruthy();
+    expect(screen.getByText('Your town')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Town map'));
+    expect(navigate).toHaveBeenCalledWith('/where?organization=New%20Haven');
+  });
+
+  it('shows no town card without a subscription', async () => {
+    const request = jest.fn(async ({ path }: { path: string }) =>
+      path === '/profile'
+        ? { status: 200, body: { firstName: 'Ada', isEmailVerified: true, phoneNumber: '555' } }
+        : { status: 200, body: [] },
+    );
+    await renderWithProviders(<HomeScreen />, { ports: { http: { request }, clock: afternoonClock() } });
+    await waitFor(() => expect(screen.getByText('Carbon Units')).toBeTruthy());
+    expect(screen.queryByTestId('home-card-town')).toBeNull();
+    expect(request.mock.calls.some(([c]) => c.path === '/municipal/public/towns')).toBe(false);
+  });
+
   it("puts the food card first with the member's expiring groceries, and opens DiVA on them", async () => {
     const navigate = jest.fn();
     const soon = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);

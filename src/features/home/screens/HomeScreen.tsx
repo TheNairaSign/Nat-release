@@ -14,9 +14,11 @@ import {
   fetchActiveGroceries,
   fetchDisposeChips,
   fetchHomeProfile,
+  fetchPublicTowns,
   homeGroceriesQueryKey,
   homeMaterialsQueryKey,
   homeProfileQueryKey,
+  publicTownsQueryKey,
   requestHomeOtp,
 } from '../api/home-api';
 import { AskDivaBox } from '../ui/AskDivaBox';
@@ -106,6 +108,14 @@ export function HomeScreen({
   });
 
   const profile = profileQuery.data;
+  // The town they subscribed to on its map link, by name (Dec 10 meeting).
+  const townId = guest ? null : (profile?.townId ?? null);
+  const townsQuery = useQuery({
+    queryKey: publicTownsQueryKey,
+    queryFn: () => fetchPublicTowns(http),
+    enabled: Boolean(townId),
+  });
+  const myTown = townId ? (townsQuery.data ?? []).find((t) => t.id === townId) ?? null : null;
   const chips = disposeChipsOrFallback(materialsQuery.data ?? []);
   const meter = impactMeter(guest ? 0 : (profile?.carbonUnits ?? 0));
   const groceries = guest ? [] : (groceriesQuery.data ?? null);
@@ -173,6 +183,9 @@ export function HomeScreen({
           navigation.navigate('/ai');
         }}
         onNavigate={(href) => navigation.navigate(href)}
+        town={myTown}
+        // Where narrowed to the town's own places and events.
+        onOpenTown={(town) => navigation.navigate(`/where?organization=${encodeURIComponent(town.name)}`)}
         // Guests can scan too; the scanner asks them to sign up afterwards.
         onStartScanning={() => navigation.navigate(guest ? '/guest/ai/grocery' : '/ai/grocery')}
       />

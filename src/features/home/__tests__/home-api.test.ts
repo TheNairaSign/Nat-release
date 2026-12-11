@@ -26,6 +26,7 @@ describe('fetchHomeProfile', () => {
       carbonUnits: 1234.7,
       isEmailVerified: true,
       phoneNumber: '+2348012345678',
+      townId: null,
       ready: true,
     });
   });

@@ -15,6 +15,8 @@ export const ACTION_CARD_BG = {
   green: '#C8ECEE',
   /** groceries (#FBE2B7) */
   orange: '#FBE2B7',
+  /** "Your town", in Where's Diversion Points green (web mapPoints). */
+  town: '#E8F9E4',
 } as const;
 
 /** 252pt on the prototype's 852-tall screen (29.6%), from 196 on short screens. */

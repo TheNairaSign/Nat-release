@@ -12,6 +12,12 @@ const profileSchema = z
     homeCarbonUnits: z.union([z.number(), z.string()]).optional(),
     isEmailVerified: z.boolean().optional(),
     phoneNumber: z.string().nullable().optional(),
+    municipalTownId: z.string().nullable().optional(),
+    municipalSubscription: z
+      .object({ townId: z.string().nullable().optional() })
+      .passthrough()
+      .nullable()
+      .optional(),
   })
   .passthrough();
 
@@ -20,8 +26,26 @@ export type HomeProfile = {
   carbonUnits: number;
   isEmailVerified: boolean;
   phoneNumber: string | null;
+  /** The town they subscribed to (or added) on its map link (Dec 10 meeting). */
+  townId: string | null;
   ready: boolean;
 };
+
+export type PublicTown = { id: string; name: string };
+
+export const publicTownsQueryKey = ['home', 'towns'] as const;
+
+/** The towns with a NatCycle map, to name the one a member subscribed to. */
+export async function fetchPublicTowns(http: HttpClient): Promise<PublicTown[]> {
+  const response = await http.request({ path: '/municipal/public/towns', method: 'GET' });
+  if (response.status < 200 || response.status >= 300) return [];
+  const towns = (unwrapDataObject(response.body) as { towns?: unknown } | null)?.towns;
+  if (!Array.isArray(towns)) return [];
+  return towns.flatMap((t): PublicTown[] => {
+    const row = t as { id?: unknown; name?: unknown };
+    return typeof row.id === 'string' && typeof row.name === 'string' ? [{ id: row.id, name: row.name }] : [];
+  });
+}
 
 export const homeProfileQueryKey = ['home', 'profile'] as const;
 export const homeMaterialsQueryKey = ['home', 'materials'] as const;
@@ -34,6 +58,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       carbonUnits: 0,
       isEmailVerified: true,
       phoneNumber: null,
+      townId: null,
       ready: false,
     };
   }
@@ -48,6 +73,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       carbonUnits: 0,
       isEmailVerified: true,
       phoneNumber: null,
+      townId: null,
       ready: false,
     };
   }
@@ -59,6 +85,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       (Number(dto.carbonUnits ?? 0) || 0) + (Number(dto.homeCarbonUnits ?? 0) || 0),
     isEmailVerified: dto.isEmailVerified === true,
     phoneNumber: dto.phoneNumber ?? null,
+    townId: dto.municipalTownId || dto.municipalSubscription?.townId || null,
     ready: true,
   };
 }
