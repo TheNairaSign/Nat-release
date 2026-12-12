@@ -7,6 +7,9 @@ import { findMatchingMaterial } from '@/core/materials';
 import {
   DEFAULT_MAP_CENTER,
   DOT_MARKER_MAX_ZOOM,
+  FALLBACK_EVENT_CATEGORIES,
+  eventCategoryChips,
+  matchesEventCategory,
   createDropoffHref,
   directionsUrl,
   filterPlaces,
@@ -28,6 +31,8 @@ import {
   type WherePlace,
 } from '@/core/where';
 import {
+  eventCategoriesQueryKey,
+  fetchEventCategories,
   fetchMapPartners,
   fetchWhereChips,
   fetchWherePlaces,
@@ -195,6 +200,13 @@ export function WhereScreen({
     queryKey: wherePartnersQueryKey,
     queryFn: () => fetchMapPartners(http),
   });
+  // The Events card's category chips (Dec 12, as web): the list, and the chip that's on.
+  const categoriesQuery = useQuery({
+    queryKey: eventCategoriesQueryKey,
+    queryFn: () => fetchEventCategories(http),
+    staleTime: 60 * 60 * 1000,
+  });
+  const [eventCategory, setEventCategory] = useState<string | null>(null);
   // My Places: what's already hearted, so a card's heart starts filled in.
   const queryClient = useQueryClient();
   const savedQuery = useQuery({
@@ -241,16 +253,20 @@ export function WhereScreen({
     // query to the active platform/focus here meant a search from the Points
     // card could never return an event — "it doesn't show all the results".
     if (searchOpen) return searchPlaces(placesQuery.data ?? [], searchQuery, hasGps ? origin : null);
-    return filterPlaces(placesQuery.data ?? [], {
+    const shown = filterPlaces(placesQuery.data ?? [], {
       organization: orgFilter,
       platform,
       focus: panelFocus,
     });
+    return panelFocus === 'events' && eventCategory
+      ? shown.filter((p) => p.kind !== 'campaign' || matchesEventCategory(p, eventCategory))
+      : shown;
   }, [
     placesQuery.data,
     orgFilter,
     platform,
     panelFocus,
+    eventCategory,
     searchOpen,
     searchQuery,
     hasGps,
@@ -287,11 +303,26 @@ export function WhereScreen({
 
   // Counted within 15 miles of the person (web nearEventsCount). With a material picked,
   // an ended event can't take it, so it isn't counted (web campaignTakesMaterial, Nov 18).
+  const countable = useMemo(
+    () =>
+      selectedMaterial
+        ? (placesQuery.data ?? []).filter((p) => p.kind !== 'campaign' || p.phase !== 'ended')
+        : (placesQuery.data ?? []),
+    [selectedMaterial, placesQuery.data],
+  );
   const eventCount = nearEventsCount(
-    selectedMaterial
-      ? (placesQuery.data ?? []).filter((p) => p.kind !== 'campaign' || p.phase !== 'ended')
-      : (placesQuery.data ?? []),
+    countable.filter((p) => matchesEventCategory(p, eventCategory)),
     hasGps ? origin : null,
+  );
+  // Chips: the kinds of the events counted, whatever chip is on (web eventCategoryChips).
+  const categoryChips = useMemo(
+    () =>
+      eventCategoryChips(
+        countable,
+        hasGps ? origin : null,
+        categoriesQuery.data?.length ? categoriesQuery.data : FALLBACK_EVENT_CATEGORIES,
+      ),
+    [countable, hasGps, origin, categoriesQuery.data],
   );
   // Any change of selected place clears the branch focus, so the camera never
   // stays parked on a branch of a place the user has moved away from.
@@ -559,6 +590,8 @@ export function WhereScreen({
             origin={origin}
             onFocus={(next) => {
               if (next !== panelFocus) analytics.track('where_tab', { tab: next });
+              // Leaving Events shows every event again next time (web).
+              if (next !== 'events') setEventCategory(null);
               setFocus(next);
               pick(null);
             }}
@@ -606,6 +639,13 @@ export function WhereScreen({
             onToggleFilter={() => setFilterOpen((open) => !open)}
             hasActiveFilters={platform !== 'all' || Boolean(orgFilter)}
             eventsCount={eventCount}
+            eventCategoryChips={categoryChips}
+            eventCategory={eventCategory}
+            onEventCategoryChange={(key) => {
+              if (key) analytics.track('where_event_category', { category: key });
+              setEventCategory(key);
+              pick(null);
+            }}
             onShowMaterialEvents={() => {
               setFocus('events');
               pick(null);

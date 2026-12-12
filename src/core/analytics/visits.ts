@@ -23,6 +23,7 @@ export type TrackedEvent =
   | 'where_directions'
   | 'where_material'
   | 'where_tab'
+  | 'where_event_category'
   | 'diva_question'
   | 'grocery_scan'
   | 'snap_scan';

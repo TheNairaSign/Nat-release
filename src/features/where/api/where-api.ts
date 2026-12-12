@@ -12,6 +12,7 @@ import {
   type MapPartner,
   type WhereBranch,
   type WherePlace,
+  type EventCategory,
 } from '@/core/where';
 import { fetchDisposeChips } from '@/shared/api/dispose-chips';
 import { unwrapDataObject } from '@/shared/api/unwrap';
@@ -20,6 +21,7 @@ import type { HttpClient } from '@/shared/ports/http';
 export const whereChipsQueryKey = ['where', 'chips'] as const;
 export const wherePlacesQueryKey = ['where', 'places'] as const;
 export const wherePartnersQueryKey = ['where', 'partners'] as const;
+export const eventCategoriesQueryKey = ['where', 'event-categories'] as const;
 
 function unwrapList(body: unknown): unknown[] {
   if (Array.isArray(body)) return body;
@@ -389,6 +391,8 @@ export async function fetchWherePlaces(
         hours: formatCampaignHours(campaign),
         whoCanAttend:
           typeof raw.whoCanAttend === 'string' ? raw.whoCanAttend : undefined,
+        category:
+          typeof raw.category === 'string' && raw.category ? raw.category : undefined,
         // Events carry a phone and a payment note since Nov 2 (web d3832fd).
         contactNumber:
           typeof raw.contactPhone === 'string' && raw.contactPhone.trim()
@@ -408,6 +412,21 @@ export async function fetchWherePlaces(
       haversineKm(origin.latitude, origin.longitude, a.lat, a.lng) -
       haversineKm(origin.latitude, origin.longitude, b.lat, b.lng),
   );
+}
+
+/** The event categories in order (Dec 12), for the Events card chips; [] if unreachable. */
+export async function fetchEventCategories(
+  http: HttpClient,
+): Promise<EventCategory[]> {
+  const response = await http.request({ path: '/campaigns/categories', method: 'GET' });
+  if (response.status < 200 || response.status >= 300) return [];
+  return unwrapList(response.body).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const row = item as Record<string, unknown>;
+    return typeof row.key === 'string' && typeof row.label === 'string'
+      ? [{ key: row.key, label: row.label }]
+      : [];
+  });
 }
 
 export async function fetchMapPartners(

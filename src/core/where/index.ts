@@ -59,3 +59,10 @@ export {
   resolveMaterialVisual,
   type MaterialVisual,
 } from './material-visuals';
+export {
+  FALLBACK_EVENT_CATEGORIES,
+  eventCategoryChips,
+  matchesEventCategory,
+  type EventCategory,
+  type EventCategoryChip,
+} from './event-categories';

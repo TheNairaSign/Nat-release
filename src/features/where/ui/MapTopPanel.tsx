@@ -3,6 +3,7 @@ import { Dimensions, Pressable, ScrollView, View } from 'react-native';
 
 import { capitalizeChip } from '@/core/materials';
 import {
+  type EventCategoryChip,
   eventsLabel,
   materialEventsLabel,
   materialEventsPill,
@@ -51,6 +52,9 @@ export function MapTopPanel({
   onSelectOrganization,
   searchMaterialTypes,
   onShowMaterialEvents,
+  eventCategoryChips = [],
+  eventCategory = null,
+  onEventCategoryChange,
 }: {
   focus: MapPanelFocus;
   onFocus: (focus: MapPanelFocus) => void;
@@ -78,9 +82,22 @@ export function MapTopPanel({
   searchMaterialTypes?: string[];
   /** "N events nearby take metal →": opens Events, already narrowed to the material. */
   onShowMaterialEvents?: () => void;
+  /** Events card chips (Dec 12, web): only kinds that have events; null is All. */
+  eventCategoryChips?: EventCategoryChip[];
+  eventCategory?: string | null;
+  onEventCategoryChange?: (key: string | null) => void;
 }) {
   const theme = useTheme();
   const iconActive = filterOpen || hasActiveFilters;
+  // Web: chips when the events counted are of more than one kind (not while narrowed to a
+  // material from Points); the count then moves up into the card's small line.
+  const showEventChips =
+    Boolean(onEventCategoryChange) &&
+    eventsReady &&
+    !selectedMaterial &&
+    eventCategoryChips.length > 1;
+  const eventsCountText =
+    eventsCount === 0 && eventCategory ? 'None of these close to you' : eventsLabel(eventsCount);
   // Mirrors web's `chipGestureRef`: while a chip drag is in flight the card
   // carousel is locked, so the swipe scrolls the materials rather than paging
   // the card.
@@ -380,10 +397,59 @@ export function MapTopPanel({
             </Text>
             {/* web (Nov 2): a smaller second line, a tip about using the map */}
             <Text
+              testID="where-events-hint"
               style={{ marginTop: 2, fontSize: 12.8, color: '#64748b', textAlign: 'center' }}
             >
-              Zoom out to see more
+              {showEventChips ? eventsCountText : 'Zoom out to see more'}
             </Text>
+            {showEventChips ? (
+              <ScrollView
+                horizontal
+                nestedScrollEnabled
+                directionalLockEnabled
+                showsHorizontalScrollIndicator={false}
+                onTouchStart={() => setChipGesture(true)}
+                onTouchEnd={() => setChipGesture(false)}
+                onTouchCancel={() => setChipGesture(false)}
+                onMomentumScrollEnd={() => setChipGesture(false)}
+                style={{ marginTop: 12, height: theme.layout.chipRowHeight, alignSelf: 'stretch' }}
+                contentContainerStyle={{ gap: 8, alignItems: 'center' }}
+              >
+                {[{ key: null as string | null, label: 'All' }, ...eventCategoryChips].map((chip) => {
+                  const active = eventCategory === chip.key;
+                  return (
+                    <Pressable
+                      key={chip.key ?? 'all'}
+                      testID={`where-event-chip-${chip.key ?? 'all'}`}
+                      onPress={() => {
+                        onFocus('events');
+                        onEventCategoryChange?.(
+                          chip.key && eventCategory === chip.key ? null : chip.key,
+                        );
+                      }}
+                      style={{
+                        paddingHorizontal: 16,
+                        paddingVertical: 8,
+                        borderRadius: theme.radius.pill,
+                        backgroundColor: active ? theme.color.ink : theme.color.mapChipIdle,
+                        borderWidth: active ? 0 : 1,
+                        borderColor: 'rgba(0,0,0,0.1)',
+                      }}
+                    >
+                      <Text
+                        variant="small"
+                        style={{
+                          fontFamily: theme.font.semibold,
+                          color: active ? theme.color.accentText : theme.color.ink,
+                        }}
+                      >
+                        {chip.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : (
             <View
               style={{
                 marginTop: 12,
@@ -408,7 +474,7 @@ export function MapTopPanel({
                   ? '…'
                   : selectedMaterial
                     ? materialEventsLabel(eventsCount, selectedMaterial)
-                    : eventsLabel(eventsCount)}
+                    : eventsCountText}
               </Text>
               {/* Clearing the material shows every event again (web's ×). */}
               {eventsReady && selectedMaterial ? (
@@ -423,6 +489,7 @@ export function MapTopPanel({
                 </Pressable>
               ) : null}
             </View>
+            )}
           </Pressable>,
         ]}
       </SnapCarousel>

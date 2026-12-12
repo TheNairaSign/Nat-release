@@ -59,6 +59,8 @@ export type WherePlace = {
   schedule?: string;
   hours?: string;
   whoCanAttend?: string;
+  /** Events: the kind of event (Dec 12), a key from GET /campaigns/categories. */
+  category?: string;
   /** Simple drop-offs: every material they take (the card lists them; `materials` is
    *  just the two the marker shows). */
   bulkMaterials?: string[];
