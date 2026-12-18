@@ -50,3 +50,6 @@ example
 
 # editor
 .cursor/
+
+# Firebase config (EAS file variable GOOGLE_SERVICES_JSON)
+google-services.json

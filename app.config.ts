@@ -71,7 +71,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
       package: current.package,
       ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
-        backgroundColor: '#1B5E3B',
+        backgroundColor: '#2f623c',
         foregroundImage: './assets/images/android-icon-foreground.png',
         backgroundImage: './assets/images/android-icon-background.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -115,7 +115,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#1B5E3B',
+          backgroundColor: '#2f623c',
           image: './assets/images/splash-icon.png',
           imageWidth: 110,
         },
