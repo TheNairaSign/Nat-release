@@ -206,3 +206,36 @@ export function isCampaignShownOnEventsMap(
   if (campaign.status !== 'active' && campaign.status !== 'completed') return false;
   return isCampaignWithinRetention(campaign, 3, now);
 }
+
+export const EVENT_PHASE_UI = {
+  live: {
+    label: 'Diversion event',
+    short: 'Today',
+    badgeBg: '#059669',
+    badgeText: '#ffffff',
+    title: '#065F46',
+    accent: '#047857',
+    cardBg: '#E8F9E4',
+    cardBorder: 'rgba(167,243,208,0.6)',
+  },
+  upcoming: {
+    label: 'Upcoming event',
+    short: 'Upcoming',
+    badgeBg: '#F5D74D',
+    badgeText: '#1A1A1A',
+    title: '#8A6E0F',
+    accent: '#9A7C12',
+    cardBg: '#FFF9E8',
+    cardBorder: 'rgba(245,215,77,0.5)',
+  },
+  ended: {
+    label: 'Ended event',
+    short: 'Ended',
+    badgeBg: '#6B7280',
+    badgeText: '#ffffff',
+    title: '#6B7280',
+    accent: '#9CA3AF',
+    cardBg: '#F3F4F6',
+    cardBorder: 'rgba(0,0,0,0.05)',
+  },
+} as const;

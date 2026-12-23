@@ -846,6 +846,7 @@ export function WhereScreen({
               key={`${selected.id}:${pickedBranch ?? 'main'}`}
               initialBranchIndex={pickedBranch}
               place={selected}
+              selectedMaterial={selectedMaterial}
               guest={guest}
               onRequireSignIn={() => onRequireSignIn?.('reminder')}
               reminderPending={reminderPending}

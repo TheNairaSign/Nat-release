@@ -2,7 +2,8 @@ import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { WhereBranch, WherePlace } from '@/core/where';
+import { isPickedMaterial, pickedMaterialFirst } from '@/core/materials';
+import { EVENT_PHASE_UI as PHASE_UI, type WhereBranch, type WherePlace } from '@/core/where';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChevronGlyph, CloseGlyph } from '@/shared/ui/icons/glyphs';
@@ -50,6 +51,7 @@ export function LocationSheet(props: {
   saved?: boolean;
   savingSaved?: boolean;
   onToggleSave?: () => void;
+  selectedMaterial?: string | null;
 }) {
   if (props.place.kind === 'campaign') return <EventCard {...props} />;
   if (props.place.kind === 'simple') return <QuickDropCard {...props} />;
@@ -477,7 +479,9 @@ function QuickDropCard(props: CardProps) {
   const hasUnits = place.maxItemsPerDropOff != null;
   const unavailable = place.isActive === false || (onBranch && branch.isActive === false);
   const thumbnails = onBranch && branch.images?.length ? branch.images : (place.images ?? []);
-  const materials = place.bulkMaterials?.length ? place.bulkMaterials : place.materials;
+  const listed = place.bulkMaterials?.length ? place.bulkMaterials : place.materials;
+  const materials = pickedMaterialFirst(listed, props.selectedMaterial);
+  const picked = (material: string) => materials.length > 1 && isPickedMaterial(material, props.selectedMaterial);
 
   const hasLeft = Boolean(address || hours || phone);
   const hasRight = Boolean(paymentNote || hasUnits || who?.trim() || website);
@@ -692,16 +696,23 @@ function QuickDropCard(props: CardProps) {
               {(showAllMaterials ? materials : materials.slice(0, 4)).map((material) => (
                 <View
                   key={material}
+                  testID={picked(material) ? 'where-material-picked' : undefined}
                   style={{
                     paddingHorizontal: 12,
                     paddingVertical: 4,
                     borderRadius: 999,
-                    backgroundColor: '#D1FF52',
+                    backgroundColor: picked(material) ? '#1A1A1A' : '#D1FF52',
                     borderWidth: 1,
-                    borderColor: 'rgba(184,232,58,0.8)',
+                    borderColor: picked(material) ? '#1A1A1A' : 'rgba(184,232,58,0.8)',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontFamily: theme.font.semibold, color: '#1A1A1A' }}>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontFamily: theme.font.semibold,
+                      color: picked(material) ? '#FFFFFF' : '#1A1A1A',
+                    }}
+                  >
                     {material}
                   </Text>
                 </View>
@@ -844,36 +855,6 @@ function BranchRow({
 
 // ─── Event ──────────────────────────────────────────────────────────────────────
 
-/** Web CampaignDetailsCard's PHASE_UI. */
-const PHASE_UI = {
-  live: {
-    label: 'Diversion event',
-    badgeBg: '#059669',
-    badgeText: '#ffffff',
-    title: '#065F46',
-    accent: '#047857',
-    cardBg: '#E8F9E4',
-    cardBorder: 'rgba(167,243,208,0.6)',
-  },
-  upcoming: {
-    label: 'Upcoming event',
-    badgeBg: '#F5D74D',
-    badgeText: '#1A1A1A',
-    title: '#8A6E0F',
-    accent: '#9A7C12',
-    cardBg: '#FFF9E8',
-    cardBorder: 'rgba(245,215,77,0.5)',
-  },
-  ended: {
-    label: 'Ended event',
-    badgeBg: '#6B7280',
-    badgeText: '#ffffff',
-    title: '#6B7280',
-    accent: '#9CA3AF',
-    cardBg: '#F3F4F6',
-    cardBorder: 'rgba(0,0,0,0.05)',
-  },
-} as const;
 
 /** Web CampaignDetailsCard: phase-tinted card, cover photo with the phase badge, then
  *  schedule / who / phone / payment each beside its icon, the description, the lime
@@ -1065,7 +1046,7 @@ function EventCard(props: CardProps) {
           />
         ) : null}
 
-        <EventMaterialBlock materials={place.materials} />
+        <EventMaterialBlock materials={place.materials} selectedMaterial={props.selectedMaterial} />
 
         {address ? (
           <Text

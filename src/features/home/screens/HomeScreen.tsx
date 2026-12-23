@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Dimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { buildFoodCardOpening } from '@/core/grocery';
+import { buildFoodCardOpening, type GroceryItem } from '@/core/grocery';
 import { aiHref, impactMeter, whereHref } from '@/core/home';
 import {
   DROPOFF_SUCCESS_KEY,
@@ -18,6 +19,8 @@ import {
 } from '@/core/town';
 import { isCoveredPosition } from '@/core/where';
 import { askDivaWith, openDivaWith } from '@/features/ai';
+import { friendsKeys, shareWithFriends, withdrawShare } from '@/features/friends';
+import { UndoBar } from '@/features/grocery';
 import {
   fetchActiveGroceries,
   fetchDisposeChips,
@@ -40,6 +43,7 @@ import { HomeMeter } from '../ui/HomeMeter';
 import { HomeNoticeBanner } from '../ui/HomeNoticeBanner';
 import { SafariBanner } from '../ui/SafariBanner';
 import { useQuery, useQueryClient } from '@/shared/api';
+import { readHttpErrorMessage } from '@/shared/api/errors';
 import { fetchMyTown, myTownQueryKey, saveAccountBinTips } from '@/shared/api/my-town';
 import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
@@ -68,6 +72,37 @@ export function HomeScreen({
   const theme = useTheme();
   const { http, navigation, kv, location, linking, analytics } = usePorts();
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
+  const [shared, setShared] = useState<{ ids: string[]; message: string } | null>(null);
+  const [shareProblem, setShareProblem] = useState<string | null>(null);
+
+  async function shareGroceries(items: GroceryItem[]) {
+    setShareProblem(null);
+    try {
+      const shares = await Promise.all(items.map((item) => shareWithFriends(http, { groceryItemId: item._id })));
+      const ids = shares.flatMap((share) => (share ? [share.id] : []));
+      setShared({
+        ids,
+        message:
+          items.length === 1 ? `${items[0]!.name} shared with your friends` : `${items.length} items shared with your friends`,
+      });
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      setShareProblem(readHttpErrorMessage(error, 'Could not share it'));
+    }
+  }
+
+  async function unshare() {
+    const last = shared;
+    setShared(null);
+    if (!last) return;
+    try {
+      await Promise.all(last.ids.map((id) => withdrawShare(http, id)));
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      setShareProblem(readHttpErrorMessage(error, 'Could not stop sharing it'));
+    }
+  }
   const developer = useDeveloperMode();
   const [selected, setSelected] = useState<string | null>(null);
   const [otpError, setOtpError] = useState('');
@@ -202,7 +237,7 @@ export function HomeScreen({
     navigation.navigate('/verify-email');
   }
 
-  return (
+  const screen = (
     <ChromeScreen>
       <SafariBanner />
       <HomeMeter
@@ -223,6 +258,7 @@ export function HomeScreen({
         // Guests have a few free questions in the chat before it asks them to sign up.
         onAskHowTo={(question) => navigation.navigate(guest ? `/guest${aiHref(question)}` : aiHref(question))}
         onFindWhere={(material) => navigation.navigate(whereHref(guest, material))}
+        onShareGroceries={developer.on && !guest ? (items) => void shareGroceries(items) : undefined}
         onAskAboutGroceries={(items) => {
           // DiVA opens with the choices for the picked food.
           openDivaWith(buildFoodCardOpening(items));
@@ -296,7 +332,26 @@ export function HomeScreen({
           onPress={() => navigation.navigate('/profile/update-profile')}
         />
       ) : null}
+      {shareProblem ? (
+        <Text variant="small" style={{ color: theme.color.danger, marginTop: 8 }}>
+          {shareProblem}
+        </Text>
+      ) : null}
       <DropoffSuccessModal payload={success} onClose={() => setSuccess(null)} />
     </ChromeScreen>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      {screen}
+      {shared ? (
+        <UndoBar
+          bottom={theme.layout.tabBarReserve + insets.bottom}
+          message={shared.message}
+          onUndo={() => void unshare()}
+          onDismiss={() => setShared(null)}
+          action={{ label: 'See Friends', onPress: () => navigation.navigate('/friends') }}
+        />
+      ) : null}
+    </View>
   );
 }

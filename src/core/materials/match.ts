@@ -220,6 +220,16 @@ export function resolveMaterialToCatalogOption(
   return null;
 }
 
+export function isPickedMaterial(chip: string, picked: string | null | undefined): boolean {
+  if (!picked) return false;
+  return chip.trim().toLowerCase() === picked.trim().toLowerCase() || findMatchingMaterial(chip, [picked]) === picked;
+}
+
+export function pickedMaterialFirst(chips: string[], picked: string | null | undefined): string[] {
+  if (!picked || chips.length < 2) return chips;
+  return [...chips.filter((c) => isPickedMaterial(c, picked)), ...chips.filter((c) => !isPickedMaterial(c, picked))];
+}
+
 export function findMatchingMaterial(
   searchTerm: string,
   availableMaterials: string[],

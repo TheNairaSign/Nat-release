@@ -40,4 +40,25 @@ describe('CampaignsScreen', () => {
     expect(screen.getAllByText('Progress')).toHaveLength(1);
     expect(screen.getByText('40%')).toBeTruthy();
   });
+
+  it("colours each event as Where does: today green, upcoming yellow, ended grey", async () => {
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const events = [
+      { _id: 'a', name: 'On now', materialTypes: ['plastic'], status: 'active', startDate: day(-1), endDate: day(2) },
+      { _id: 'b', name: 'Next week', materialTypes: ['plastic'], status: 'active', startDate: day(6), endDate: day(7) },
+      { _id: 'c', name: 'Last week', materialTypes: ['plastic'], status: 'active', startDate: day(-8), endDate: day(-6) },
+    ];
+    await renderWithProviders(<CampaignsScreen />, {
+      ports: { http: { request: async () => ({ status: 200, body: { data: events } }) } },
+    });
+    await waitFor(() => expect(screen.getByText('On now')).toBeTruthy());
+    expect(screen.getByTestId('campaign-phase-live')).toBeTruthy();
+    expect(screen.getByTestId('campaign-phase-upcoming')).toBeTruthy();
+    expect(screen.getByTestId('campaign-phase-ended')).toBeTruthy();
+    expect(screen.getByText('Today')).toBeTruthy();
+  });
 });

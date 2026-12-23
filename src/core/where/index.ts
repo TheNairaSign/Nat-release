@@ -49,6 +49,7 @@ export {
   formatCampaignSchedule,
   getCampaignId,
   getCampaignPhase,
+  EVENT_PHASE_UI,
   isCampaignShownOnEventsMap,
 } from './campaign';
 export { isCoveredPosition } from './coverage';

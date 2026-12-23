@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 
 import { capitalizeChip } from '@/core/materials';
+import { EVENT_PHASE_UI, getCampaignPhase } from '@/core/where';
 import {
   campaignMaterialType,
   campaignProgressPct,
@@ -141,6 +142,8 @@ export function CampaignsScreen() {
         visible.map((item) => {
           const materialType = campaignMaterialType(item.materialType);
           const progress = campaignProgressPct(item.progress, item.goal);
+          const phase = getCampaignPhase(item);
+          const ui = EVENT_PHASE_UI[phase];
 
           return (
             <Pressable
@@ -152,11 +155,11 @@ export function CampaignsScreen() {
               }
               style={{
                 marginTop: 12,
-                backgroundColor: theme.color.surface,
+                backgroundColor: ui.cardBg,
                 borderRadius: theme.radius.lg,
                 overflow: 'hidden',
                 borderWidth: 1,
-                borderColor: 'rgba(0,0,0,0.04)',
+                borderColor: ui.cardBorder,
               }}
             >
               <View>
@@ -208,6 +211,19 @@ export function CampaignsScreen() {
               </View>
 
               <View style={{ padding: 16 }}>
+                <View
+                  testID={`campaign-phase-${phase}`}
+                  style={{
+                    alignSelf: 'flex-start',
+                    marginBottom: 10,
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: ui.badgeBg,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontFamily: theme.font.semibold, color: ui.badgeText }}>{ui.short}</Text>
+                </View>
                 <View
                   style={{
                     flexDirection: 'row',

@@ -4,6 +4,7 @@ import { Dimensions, Pressable, ScrollView, View } from 'react-native';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 import { GradientFill } from '@/shared/ui/GradientFill';
+import { ShareGlyph } from '@/shared/ui/icons/featherGlyphs';
 import { ChevronGlyph } from '@/shared/ui/icons/glyphs';
 
 /**
@@ -168,14 +169,18 @@ export function ActionCardButtons({
   secondaryLabel,
   secondaryIcon,
   onSecondary,
+  onShare,
 }: {
   /** Left out for a card with only the dark button (a guest's "Scan groceries"). */
   onAskDiva?: () => void;
   secondaryLabel: string;
   secondaryIcon?: ReactNode;
   onSecondary: () => void;
+  onShare?: () => void;
 }) {
   const theme = useTheme();
+  const width = onShare ? 104 : 124;
+  const fontSize = onShare ? 15 : 16;
   return (
     <View
       style={{
@@ -186,7 +191,7 @@ export function ActionCardButtons({
         zIndex: 20,
         flexDirection: 'row',
         justifyContent: 'center',
-        gap: 12,
+        gap: onShare ? 8 : 12,
       }}
     >
       {onAskDiva ? (
@@ -195,7 +200,7 @@ export function ActionCardButtons({
           onPress={onAskDiva}
           style={{
             height: 46,
-            width: 124,
+            width,
             borderRadius: 999,
             overflow: 'hidden',
             alignItems: 'center',
@@ -203,7 +208,7 @@ export function ActionCardButtons({
           }}
         >
           <GradientFill angle={112} stops={ASK_DIVA_STOPS} />
-          <Text style={{ fontSize: 16, fontFamily: theme.font.medium, color: '#010B02' }}>
+          <Text style={{ fontSize, fontFamily: theme.font.medium, color: '#010B02' }}>
             Ask Diva
           </Text>
         </Pressable>
@@ -213,7 +218,7 @@ export function ActionCardButtons({
         onPress={onSecondary}
         style={{
           height: 46,
-          ...(secondaryIcon ? { paddingHorizontal: 20 } : { width: 124, paddingHorizontal: 8 }),
+          ...(secondaryIcon && !onShare ? { paddingHorizontal: 20 } : { width, paddingHorizontal: 8 }),
           borderRadius: 999,
           backgroundColor: '#1C0F28',
           flexDirection: 'row',
@@ -226,7 +231,7 @@ export function ActionCardButtons({
         <Text
           numberOfLines={1}
           style={{
-            fontSize: !secondaryIcon && secondaryLabel.length > 11 ? 15 : 16,
+            fontSize: onShare || (!secondaryIcon && secondaryLabel.length > 11) ? 15 : 16,
             fontFamily: theme.font.medium,
             color: '#FAFFEF',
           }}
@@ -234,6 +239,28 @@ export function ActionCardButtons({
           {secondaryLabel}
         </Text>
       </Pressable>
+      {onShare ? (
+        <Pressable
+          testID="home-card-share"
+          accessibilityRole="button"
+          onPress={onShare}
+          style={{
+            height: 46,
+            width,
+            borderRadius: 999,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: 'rgba(28,15,40,0.15)',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+        >
+          <ShareGlyph color="#1C0F28" size={16} />
+          <Text style={{ fontSize, fontFamily: theme.font.medium, color: '#1C0F28' }}>Share</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

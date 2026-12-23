@@ -41,6 +41,7 @@ export function HomeActionCards({
   onAskHowTo,
   onFindWhere,
   onAskAboutGroceries,
+  onShareGroceries,
   onStartScanning,
   town = null,
   onOpenTown,
@@ -62,6 +63,7 @@ export function HomeActionCards({
   onAskHowTo: (question: string) => void;
   onFindWhere: (material: string | null) => void;
   onAskAboutGroceries: (items: GroceryItem[]) => void;
+  onShareGroceries?: (items: GroceryItem[]) => void;
   onStartScanning: () => void;
   /** The town this member subscribed to on its map link; its card leads (Dec 10). */
   town?: { id: string; name: string } | null;
@@ -81,6 +83,7 @@ export function HomeActionCards({
     [groceries],
   );
   const picked = expiring ? expiring.filter((item) => pickIds.includes(item._id)) : [];
+  const shareable = picked.filter((item) => item.status !== 'expired' && daysUntil(item.expiresOn) >= 0);
   const toggle = (id: string) =>
     setPickIds((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
@@ -182,6 +185,14 @@ export function HomeActionCards({
             onAskDiva={() => onAskAboutGroceries(picked)}
             secondaryLabel="Find where"
             onSecondary={() => onFindWhere('organic')}
+            onShare={
+              onShareGroceries && shareable.length > 0
+                ? () => {
+                    onShareGroceries(shareable);
+                    setPickIds([]);
+                  }
+                : undefined
+            }
           />
         ) : guest ? (
           <ActionCardButtons
