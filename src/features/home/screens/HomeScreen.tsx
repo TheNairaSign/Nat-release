@@ -21,8 +21,10 @@ import { askDivaWith, openDivaWith } from '@/features/ai';
 import {
   fetchActiveGroceries,
   fetchDisposeChips,
+  fetchEventsThisWeek,
   fetchHomeProfile,
   fetchPublicTowns,
+  homeEventsQueryKey,
   homeGroceriesQueryKey,
   homeMaterialsQueryKey,
   homeProfileQueryKey,
@@ -32,11 +34,11 @@ import {
 } from '../api/home-api';
 import { AskDivaBox } from '../ui/AskDivaBox';
 import { DropoffSuccessModal } from '../ui/DropoffSuccessModal';
+import { HomeAppsPanel } from '../ui/HomeAppsPanel';
 import { HomeActionCards } from '../ui/HomeActionCards';
 import { HomeMeter } from '../ui/HomeMeter';
 import { HomeNoticeBanner } from '../ui/HomeNoticeBanner';
 import { SafariBanner } from '../ui/SafariBanner';
-import { WasteAppsRow } from '../ui/WasteAppsRow';
 import { useQuery, useQueryClient } from '@/shared/api';
 import { fetchMyTown, myTownQueryKey, saveAccountBinTips } from '@/shared/api/my-town';
 import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
@@ -118,6 +120,11 @@ export function HomeScreen({
       const here = await location.getCurrentPosition().catch(() => null);
       return here ? (isCoveredPosition(here) ? 'covered' : 'outside') : null;
     },
+  });
+
+  const eventsQuery = useQuery({
+    queryKey: homeEventsQueryKey,
+    queryFn: async () => fetchEventsThisWeek(http, await location.getCurrentPosition().catch(() => null)),
   });
 
   const profile = profileQuery.data;
@@ -241,9 +248,12 @@ export function HomeScreen({
         // Guests can scan too; the scanner asks them to sign up afterwards.
         onStartScanning={() => navigation.navigate(guest ? '/guest/ai/grocery' : '/ai/grocery')}
       />
-      <WasteAppsRow
+      <HomeAppsPanel
         groceries={groceries}
-        // The list if there is one, else a scan (web groceryEntryPath).
+        eventsThisWeek={eventsQuery.data ?? 0}
+        showSnapDivert={developer.on}
+        showSocial={developer.on}
+        onTile={(tile) => analytics.track('home_tile', { tile })}
         onGrocery={() =>
           guest
             ? navigation.navigate('/guest/ai/grocery')
@@ -252,15 +262,18 @@ export function HomeScreen({
               : navigation.navigate('/ai/grocery')
         }
         onSnapDivert={() => navigation.navigate(guest ? '/guest/snapdivert' : '/snapdivert')}
+        onEvents={() => navigation.navigate(guest ? '/guest/where?focus=events' : '/campaigns')}
+        onSocial={() => lockOrGo('/friends')}
         onWhere={() => navigation.navigate(guest ? '/guest/where' : '/where')}
-        onEvents={() => lockOrGo('/campaigns')}
-      />
-      <AskDivaBox
-        onAsk={(question) => {
-          const href = aiHref(question || undefined);
-          navigation.navigate(guest ? `/guest${href}` : href);
-        }}
-      />
+      >
+        <AskDivaBox
+          inPanel
+          onAsk={(question) => {
+            const href = aiHref(question || undefined);
+            navigation.navigate(guest ? `/guest${href}` : href);
+          }}
+        />
+      </HomeAppsPanel>
       {!guest && profile?.ready && !profile.isEmailVerified ? (
         <HomeNoticeBanner
           title="Verify your email"

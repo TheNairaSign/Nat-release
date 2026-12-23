@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { parseGroceryItem, soonestFirst, type GroceryItem } from '@/core/grocery';
+import { NEARBY_EVENTS_M, happensThisWeek } from '@/core/home';
 import { parseBinTips, type SavedBinTip } from '@/core/town';
 import { fetchDisposeChips } from '@/shared/api/dispose-chips';
 import { unwrapDataObject, unwrapList } from '@/shared/api/unwrap';
@@ -125,5 +126,23 @@ export async function fetchActiveGroceries(http: HttpClient): Promise<GroceryIte
     );
   } catch {
     return [];
+  }
+}
+
+export const homeEventsQueryKey = ['home', 'events-this-week'] as const;
+
+export async function fetchEventsThisWeek(
+  http: HttpClient,
+  here: { latitude: number; longitude: number } | null,
+): Promise<number> {
+  if (!here) return 0;
+  try {
+    const response = await http.request({
+      path: `/campaigns/map?latitude=${here.latitude}&longitude=${here.longitude}&radius=${NEARBY_EVENTS_M}&limit=200`,
+    });
+    if (response.status < 200 || response.status >= 300) return 0;
+    return unwrapList(response.body).filter((e) => happensThisWeek(e as Parameters<typeof happensThisWeek>[0])).length;
+  } catch {
+    return 0;
   }
 }

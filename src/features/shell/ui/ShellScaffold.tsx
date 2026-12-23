@@ -7,7 +7,6 @@ import {
   isAiPath,
   isTabLocked,
   isGroceryAppPath,
-  isWasteAppsPath,
   isWherePath,
   tabIdFromPath,
   type ConsumerTabId,
@@ -40,8 +39,7 @@ export function ShellScaffold({
   const hideHeader =
     hideChrome ||
     miniApp ||
-    isWherePath(pathname) ||
-    isWasteAppsPath(pathname);
+    isWherePath(pathname);
   const hideAi = hideChrome || isAiPath(pathname);
   const activeId = tabIdFromPath(pathname);
 

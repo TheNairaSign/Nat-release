@@ -1,5 +1,5 @@
-import { WasteAppsScreen } from '@/features/waste-apps';
+import { Redirect } from 'expo-router';
 
 export default function GuestWasteAppsRoute() {
-  return <WasteAppsScreen guest />;
+  return <Redirect href="/guest/dashboard" />;
 }

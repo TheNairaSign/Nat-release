@@ -38,7 +38,7 @@ const SPEECH_HINT: Record<SpeechError, string> = {
  * question and the lime send button. The mic turns speech into text in the box for
  * them to check before sending.
  */
-export function AskDivaBox({ onAsk }: { onAsk: (question: string) => void }) {
+export function AskDivaBox({ onAsk, inPanel = false }: { onAsk: (question: string) => void; inPanel?: boolean }) {
   const theme = useTheme();
   const [question, setQuestion] = useState('');
   const speech = useSpeechInput(useCallback((text: string) => setQuestion(text), []));
@@ -46,7 +46,7 @@ export function AskDivaBox({ onAsk }: { onAsk: (question: string) => void }) {
   return (
     // Dec 10: higher on the page (it sat under the tab bar on an iPhone) and lifted off the
     // background with a shadow, so it's easy to find for everyone, older people included.
-    <View testID="home-ask-diva-box" style={{ marginTop: 14 }}>
+    <View testID="home-ask-diva-box" style={{ marginTop: inPanel ? 22 : 14 }}>
       <View style={{ height: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
         <Image
           source={require('../../../../assets/images/natcycle-ai.png')}
@@ -70,6 +70,7 @@ export function AskDivaBox({ onAsk }: { onAsk: (question: string) => void }) {
         testID="home-ask-bar"
         style={{
           marginTop: 12,
+          ...(inPanel ? { marginHorizontal: 14 } : null),
           height: 68,
           borderRadius: 34,
           backgroundColor: '#ffffff',
