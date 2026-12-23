@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dimensions, Pressable, ScrollView, View } from 'react-native';
 
 import { capitalizeChip } from '@/core/materials';
@@ -55,7 +55,11 @@ export function MapTopPanel({
   eventCategoryChips = [],
   eventCategory = null,
   onEventCategoryChange,
+  order = ['points', 'events'],
+  renderCard,
 }: {
+  order?: MapPanelFocus[];
+  renderCard?: (key: 'municipal' | 'curbside', onChipGesture: (active: boolean) => void) => ReactNode;
   focus: MapPanelFocus;
   onFocus: (focus: MapPanelFocus) => void;
   chips: string[];
@@ -128,20 +132,9 @@ export function MapTopPanel({
     chipScrollRef.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
   }, [selectedMaterial, chipsLoading, chipOffsets]);
 
-  return (
-    <View>
-      <SnapCarousel
-        activeIndex={focus === 'points' ? 0 : 1}
-        onActiveIndexChange={(index) =>
-          onFocus(index === 0 ? 'points' : 'events')
-        }
-        cardWidthRatio={0.84}
-        scrollEnabled={!chipGesture}
-        padLeft={PAD_LEFT}
-        padRight={PAD_RIGHT}
-        gap={12}
-      >
-        {[
+  const extra = (key: 'municipal' | 'curbside') => renderCard?.(key, setChipGesture) ?? null;
+  const cards: Record<MapPanelFocus, ReactNode> = {
+    points: (
           <View
             key="points"
             testID="where-points-card"
@@ -344,8 +337,9 @@ export function MapTopPanel({
                 </ScrollView>
               </>
             )}
-          </View>,
-
+          </View>
+    ),
+    events: (
           <Pressable
             key="events"
             testID="where-events-card"
@@ -490,8 +484,27 @@ export function MapTopPanel({
               ) : null}
             </View>
             )}
-          </Pressable>,
-        ]}
+          </Pressable>
+    ),
+    municipal: extra('municipal'),
+    curbside: extra('curbside'),
+  };
+  const cardKeys = order.filter((key) => cards[key] != null);
+
+  return (
+    <View>
+      <SnapCarousel
+        activeIndex={Math.max(0, cardKeys.indexOf(focus))}
+        onActiveIndexChange={(index) => onFocus(cardKeys[index] ?? 'points')}
+        cardWidthRatio={0.84}
+        scrollEnabled={!chipGesture}
+        padLeft={PAD_LEFT}
+        padRight={PAD_RIGHT}
+        gap={12}
+      >
+        {cardKeys.map((key) => (
+          <Fragment key={key}>{cards[key]}</Fragment>
+        ))}
       </SnapCarousel>
       {/* Web (Nov 18): events near them that take the picked material, one tap away. */}
       {focus === 'points' &&

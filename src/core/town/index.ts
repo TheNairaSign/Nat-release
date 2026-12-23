@@ -1,6 +1,8 @@
 export {
   DEVICE_BIN_TIPS_KEY,
+  binTakingMaterial,
   binTint,
+  chipTextColor,
   sortIntoBins,
   hasTip,
   instructionSteps,

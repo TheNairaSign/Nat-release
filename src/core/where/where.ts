@@ -11,7 +11,7 @@ export const WHERE_FILTERS = [
 ] as const;
 
 export type WhereFilterId = (typeof WHERE_FILTERS)[number]['id'];
-export type MapPanelFocus = 'points' | 'events';
+export type MapPanelFocus = 'points' | 'events' | 'municipal' | 'curbside';
 export type WherePlaceKind = 'regular' | 'simple' | 'campaign';
 export type CampaignPhase = 'live' | 'upcoming' | 'ended';
 
@@ -182,9 +182,15 @@ export function filterPlaces(
     organization: string | null;
     platform: WhereFilterId;
     focus: MapPanelFocus;
+    town?: string | null;
   },
 ): WherePlace[] {
+  if (input.focus === 'curbside') return [];
   return places.filter((place) => {
+    if (input.focus === 'municipal' && place.kind === 'campaign') {
+      const town = input.town?.trim().toLowerCase();
+      return Boolean(town) && (place.organizationName?.trim().toLowerCase() ?? '') === town;
+    }
     if (input.organization) {
       const org = place.organizationName?.toLowerCase() ?? '';
       if (org !== input.organization.toLowerCase()) return false;

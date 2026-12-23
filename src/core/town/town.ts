@@ -186,3 +186,22 @@ export function binTint(hex: string, alpha: number): string {
   const n = parseInt(m[1]!, 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
+
+const sameMaterial = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export function binTakingMaterial(bins: TownBin[], material: string): { bin: TownBin; instruction: string } | null {
+  for (const bin of bins) {
+    const row = bin.materials.find((m) => sameMaterial(m.material, material) && m.accepted !== false);
+    if (row) return { bin, instruction: row.instruction?.trim() ?? '' };
+  }
+  return null;
+}
+
+export function chipTextColor(hex: string): string {
+  const raw = String(hex || '').replace('#', '').trim();
+  if (raw.length !== 3 && raw.length !== 6) return '#ffffff';
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as [number, number, number];
+  if ([r, g, b].some((n) => Number.isNaN(n))) return '#ffffff';
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#1A1A1A' : '#ffffff';
+}

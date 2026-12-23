@@ -5,6 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
 import { findMatchingMaterial } from '@/core/materials';
 import {
+  ADDED_TOWN_PANEL_ORDER,
+  BASIC_PANEL_ORDER,
+  DEVICE_CARD_ORDER_KEY,
+  WHERE_PANEL_ORDER,
+  applyCardOrder,
+  cardOrderToSave,
+  parseCardOrder,
+  type CurbsideItem,
   DEFAULT_MAP_CENTER,
   DOT_MARKER_MAX_ZOOM,
   FALLBACK_EVENT_CATEGORIES,
@@ -49,12 +57,25 @@ import {
   unsavePlace,
   type PlaceTargetType,
 } from '../api/saved-api';
+import {
+  curbsideQueryKey,
+  fetchCurbsideNearby,
+  fetchWhereProfile,
+  saveWhereCardOrder,
+  whereProfileQueryKey,
+} from '../api/curbside-api';
+import { CardOrderSheet } from '../ui/CardOrderSheet';
+import { CurbsidePin, CurbsidePopup, CurbsidePostSheet } from '../ui/CurbsideSheets';
+import { CurbsideCard, WhereTownCard } from '../ui/WhereCards';
 import { FilterMenu } from '../ui/FilterMenu';
 import { LocationSheet } from '../ui/LocationSheet';
 import { MapMarkerPin } from '../ui/MapMarkerPin';
 import { MapTopPanel } from '../ui/MapTopPanel';
 import { WhereCoverageNotice } from '../ui/WhereCoverageNotice';
 import { useQuery, useQueryClient } from '@/shared/api';
+import { fetchMyTown, myTownQueryKey } from '@/shared/api/my-town';
+import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
+import { SettingsGlyph } from '@/shared/ui/icons/featherGlyphs';
 import { MAP_DATA_ACCURACY_URL } from '@/shared/config/legalUrls';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
@@ -62,7 +83,7 @@ import { ChromeScreen } from '@/shared/ui';
 import { LocateGlyph } from '@/shared/ui/icons/locateGlyph';
 import { WhereMap } from '@/shared/ui/maps/WhereMap';
 
-export type WhereSignInIntent = 'record' | 'reminder';
+export type WhereSignInIntent = 'record' | 'reminder' | 'curbside';
 
 /**
  * Phone pins are this share of web's size: 1.2 makes 45pt at street zoom 54pt, half as
@@ -104,8 +125,9 @@ export function WhereScreen({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { http, navigation, location, linking, kv, analytics } = usePorts();
-  const [focus, setFocus] = useState<MapPanelFocus>(
-    initialFocus === 'events' || eventId ? 'events' : 'points',
+  const developer = useDeveloperMode();
+  const [focusChoice, setFocus] = useState<MapPanelFocus | null>(
+    initialFocus === 'events' || eventId ? 'events' : null,
   );
   const [materialOverride, setMaterialOverride] = useState<
     string | null | undefined
@@ -209,6 +231,49 @@ export function WhereScreen({
   const [eventCategory, setEventCategory] = useState<string | null>(null);
   // My Places: what's already hearted, so a card's heart starts filled in.
   const queryClient = useQueryClient();
+  const profileQuery = useQuery({
+    queryKey: whereProfileQueryKey,
+    queryFn: () => fetchWhereProfile(http),
+    enabled: !guest,
+  });
+  const deviceOrderQuery = useQuery({
+    queryKey: ['where', 'device-card-order'],
+    queryFn: async () => parseCardOrder(await kv.get<unknown>(DEVICE_CARD_ORDER_KEY).catch(() => null)),
+    enabled: guest,
+  });
+  const townId = developer.on && !guest ? (profileQuery.data?.townId ?? null) : null;
+  const townQuery = useQuery({
+    queryKey: myTownQueryKey(townId),
+    queryFn: () => fetchMyTown(http, townId, async () => null),
+    enabled: Boolean(townId),
+  });
+  const town = townId ? (townQuery.data ?? null) : null;
+  const defaultOrder = !developer.on ? BASIC_PANEL_ORDER : town ? ADDED_TOWN_PANEL_ORDER : WHERE_PANEL_ORDER;
+  const savedOrder = guest ? deviceOrderQuery.data : profileQuery.data?.cardOrder;
+  const panelOrder = useMemo(() => applyCardOrder(defaultOrder, savedOrder ?? []), [defaultOrder, savedOrder]);
+  const focus: MapPanelFocus =
+    focusChoice && panelOrder.includes(focusChoice) ? focusChoice : (panelOrder[0] ?? 'points');
+  const [cardOrderOpen, setCardOrderOpen] = useState(false);
+  async function saveCardOrder(next: MapPanelFocus[]) {
+    setCardOrderOpen(false);
+    const custom = cardOrderToSave(next, defaultOrder);
+    analytics.track('where_card_order', { order: next.join(',') });
+    if (guest) {
+      if (custom.length) await kv.set(DEVICE_CARD_ORDER_KEY, custom).catch(() => undefined);
+      else await kv.remove(DEVICE_CARD_ORDER_KEY).catch(() => undefined);
+      queryClient.setQueryData(['where', 'device-card-order'], custom);
+      return;
+    }
+    const before = profileQuery.data;
+    if (before) queryClient.setQueryData(whereProfileQueryKey, { ...before, cardOrder: custom });
+    try {
+      await saveWhereCardOrder(http, custom);
+    } catch {
+      if (before) queryClient.setQueryData(whereProfileQueryKey, before);
+    }
+  }
+  const [curbsidePicked, setCurbsidePicked] = useState<{ item: CurbsideItem; note?: string } | null>(null);
+  const [curbsidePosting, setCurbsidePosting] = useState(false);
   const savedQuery = useQuery({
     queryKey: savedPlacesQueryKey,
     queryFn: () => fetchSavedPlaces(http),
@@ -257,6 +322,7 @@ export function WhereScreen({
       organization: orgFilter,
       platform,
       focus: panelFocus,
+      town: town?.name ?? null,
     });
     return panelFocus === 'events' && eventCategory
       ? shown.filter((p) => p.kind !== 'campaign' || matchesEventCategory(p, eventCategory))
@@ -271,7 +337,36 @@ export function WhereScreen({
     searchQuery,
     hasGps,
     origin,
+    town?.name,
   ]);
+
+  const curbsideQuery = useQuery({
+    queryKey: curbsideQueryKey(origin.latitude, origin.longitude),
+    queryFn: () => fetchCurbsideNearby(http, origin.latitude, origin.longitude),
+    enabled: developer.on && panelFocus === 'curbside',
+  });
+  const curbsideItems = useMemo(
+    () => (panelFocus === 'curbside' ? (curbsideQuery.data ?? []) : []),
+    [panelFocus, curbsideQuery.data],
+  );
+  const curbsideById = useMemo(() => new Map(curbsideItems.map((item) => [item.id, item])), [curbsideItems]);
+  const pickedCurbside = panelFocus === 'curbside' ? curbsidePicked : null;
+  function updateCurbside(change: (list: CurbsideItem[]) => CurbsideItem[]) {
+    queryClient.setQueryData<CurbsideItem[]>(
+      curbsideQueryKey(origin.latitude, origin.longitude),
+      (list) => change(list ?? []),
+    );
+  }
+  const townName = town?.name.trim().toLowerCase() ?? '';
+  const townEventsCount = useMemo(
+    () =>
+      townName
+        ? (placesQuery.data ?? []).filter(
+            (p) => p.kind === 'campaign' && (p.organizationName?.trim().toLowerCase() ?? '') === townName,
+          ).length
+        : 0,
+    [placesQuery.data, townName],
+  );
 
   // Web's useLocationSearch groups organisations and material types above the
   // location results; both are derived client-side from data already loaded.
@@ -484,7 +579,14 @@ export function WhereScreen({
 
   const markers = useMemo(
     () =>
-      pins.flatMap((pin) =>
+      panelFocus === 'curbside'
+        ? curbsideItems.map((item) => ({
+            id: `curbside:${item.id}`,
+            lat: item.latitude,
+            lng: item.longitude,
+            selected: pickedCurbside?.item.id === item.id,
+          }))
+        : pins.flatMap((pin) =>
         placeById.has(pin.placeId)
           ? [
               {
@@ -497,7 +599,7 @@ export function WhereScreen({
             ]
           : [],
       ),
-    [pins, placeById, selected?.id, pickedBranch],
+    [panelFocus, curbsideItems, pickedCurbside?.item.id, pins, placeById, selected?.id, pickedBranch],
   );
 
   return (
@@ -513,6 +615,14 @@ export function WhereScreen({
           markers={markers}
           culling={PIN_CULLING}
           onMarkerPress={(key) => {
+            if (key.startsWith('curbside:')) {
+              const item = curbsideById.get(key.slice('curbside:'.length));
+              if (item) {
+                analytics.track('curbside_open', { id: item.id });
+                setCurbsidePicked({ item });
+              }
+              return;
+            }
             const pin = pinByKey.get(key);
             const place = pin ? placeById.get(pin.placeId) : undefined;
             if (!pin || !place) return;
@@ -521,6 +631,10 @@ export function WhereScreen({
           }}
         >
           {(marker) => {
+            if (marker.id.startsWith('curbside:')) {
+              const item = curbsideById.get(marker.id.slice('curbside:'.length));
+              return item ? <CurbsidePin item={item} selected={marker.selected} /> : null;
+            }
             const pin = pinByKey.get(marker.id);
             const place = pin ? placeById.get(pin.placeId) : undefined;
             if (!pin || !place) return null;
@@ -588,13 +702,56 @@ export function WhereScreen({
             focus={panelFocus}
             organization={orgFilter}
             origin={origin}
+            order={panelOrder}
             onFocus={(next) => {
               if (next !== panelFocus) analytics.track('where_tab', { tab: next });
               // Leaving Events shows every event again next time (web).
               if (next !== 'events') setEventCategory(null);
+              if (next !== 'curbside') setCurbsidePicked(null);
               setFocus(next);
               pick(null);
             }}
+            renderCard={(key, onChipGesture) =>
+              key === 'curbside' ? (
+                <CurbsideCard
+                  count={curbsideItems.length}
+                  ready={curbsideQuery.isSuccess || curbsideQuery.isError}
+                  onFocus={() => {
+                    if (panelFocus !== 'curbside') analytics.track('where_tab', { tab: 'curbside' });
+                    setFocus('curbside');
+                    pick(null);
+                  }}
+                  onPost={() => {
+                    if (guest) onRequireSignIn?.('curbside');
+                    else setCurbsidePosting(true);
+                  }}
+                />
+              ) : town ? (
+                <WhereTownCard
+                  town={town}
+                  chips={chipsQuery.data ?? []}
+                  selectedMaterial={selectedMaterial}
+                  onSelectMaterial={(material) => {
+                    if (material) analytics.track('where_material', { material, card: 'municipal' });
+                    setMaterialOverride(material);
+                    pick(null);
+                    materialFocusKeyRef.current = null;
+                  }}
+                  eventsCount={townEventsCount}
+                  eventsReady={!placesQuery.isPending}
+                  onFocus={() => {
+                    if (panelFocus !== 'municipal') analytics.track('where_tab', { tab: 'municipal' });
+                    setFocus('municipal');
+                    pick(null);
+                  }}
+                  onSeeOptions={() => {
+                    setFocus('points');
+                    pick(null);
+                  }}
+                  onChipGesture={onChipGesture}
+                />
+              ) : null
+            }
             chips={chipsQuery.data ?? []}
             chipsLoading={chipsQuery.isPending}
             selectedMaterial={selectedMaterial}
@@ -653,6 +810,33 @@ export function WhereScreen({
             eventsReady={!placesQuery.isPending}
           />
         </View>
+        {pickedCurbside && !selected ? (
+          <View
+            style={{
+              position: 'absolute',
+              left: 12,
+              right: 12,
+              bottom: theme.layout.tabBarReserve + insets.bottom - 24,
+            }}
+          >
+            <CurbsidePopup
+              key={`${pickedCurbside.item.id}:${pickedCurbside.note ?? ''}`}
+              item={pickedCurbside.item}
+              initialNote={pickedCurbside.note}
+              signedIn={!guest}
+              onClose={() => setCurbsidePicked(null)}
+              onNeedSignIn={() => onRequireSignIn?.('curbside')}
+              onChanged={(updated) => {
+                setCurbsidePicked((current) => (current ? { ...current, item: updated } : current));
+                updateCurbside((list) => list.map((i) => (i.id === updated.id ? updated : i)));
+              }}
+              onGone={(id) => {
+                setCurbsidePicked(null);
+                updateCurbside((list) => list.filter((i) => i.id !== id));
+              }}
+            />
+          </View>
+        ) : null}
         {selected ? (
           <View
             style={{
@@ -687,7 +871,30 @@ export function WhereScreen({
             />
           </View>
         ) : null}
-        {!selected ? (
+        {!selected && !pickedCurbside ? (
+          <Pressable
+            testID="where-card-order"
+            accessibilityRole="button"
+            accessibilityLabel="Order your cards"
+            onPress={() => setCardOrderOpen(true)}
+            style={{
+              position: 'absolute',
+              right: 6,
+              bottom: theme.layout.tabBarReserve + insets.bottom + 60,
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: '#ffffff',
+              borderWidth: 1,
+              borderColor: '#e5e7eb',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SettingsGlyph color="#1E0D2A" size={24} />
+          </Pressable>
+        ) : null}
+        {!selected && !pickedCurbside ? (
           <Pressable
             testID="where-locate"
             accessibilityRole="button"
@@ -713,7 +920,7 @@ export function WhereScreen({
             <LocateGlyph color={hasGps ? '#1A73E8' : '#475569'} size={22} />
           </Pressable>
         ) : null}
-        {!selected ? (
+        {!selected && !pickedCurbside ? (
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="Map and data accuracy disclaimer"
@@ -750,6 +957,26 @@ export function WhereScreen({
         {hasGps && !isCoveredPosition(origin) && !locationId && !eventId ? (
           <WhereCoverageNotice
             onGroceryManager={() => navigation.navigate(guest ? '/guest/ai/grocery' : '/ai/grocery')}
+          />
+        ) : null}
+        <CardOrderSheet
+          open={cardOrderOpen}
+          order={panelOrder}
+          defaultOrder={defaultOrder}
+          townName={town?.name}
+          onClose={() => setCardOrderOpen(false)}
+          onSave={(next) => void saveCardOrder(next)}
+        />
+        {developer.on && !guest ? (
+          <CurbsidePostSheet
+            open={curbsidePosting}
+            onClose={() => setCurbsidePosting(false)}
+            onPosted={(item, note) => {
+              setCurbsidePosting(false);
+              updateCurbside((list) => [item, ...list.filter((i) => i.id !== item.id)]);
+              setFocus('curbside');
+              setCurbsidePicked({ item, note });
+            }}
           />
         ) : null}
         <FilterMenu
