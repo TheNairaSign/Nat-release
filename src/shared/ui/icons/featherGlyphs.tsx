@@ -372,3 +372,14 @@ export function MessageCircleGlyph({ color, size }: FeatherGlyphProps) {
     </Svg>
   );
 }
+
+export function TruckGlyph({ color, size }: FeatherGlyphProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Rect x="1" y="3" width="15" height="13" stroke={color} {...stroke} />
+      <Polygon points="16 8 20 8 23 11 23 16 16 16 16 8" stroke={color} {...stroke} />
+      <Circle cx="5.5" cy="18.5" r="2.5" stroke={color} {...stroke} />
+      <Circle cx="18.5" cy="18.5" r="2.5" stroke={color} {...stroke} />
+    </Svg>
+  );
+}
