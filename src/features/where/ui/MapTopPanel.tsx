@@ -507,7 +507,7 @@ export function MapTopPanel({
         ))}
       </SnapCarousel>
       {/* Web (Nov 18): events near them that take the picked material, one tap away. */}
-      {focus === 'points' &&
+      {(focus === 'points' || focus === 'municipal') &&
       selectedMaterial &&
       eventsReady &&
       eventsCount > 0 &&

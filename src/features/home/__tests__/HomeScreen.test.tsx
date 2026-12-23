@@ -129,6 +129,8 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByTestId('home-grocery-g1'));
     await fireEvent.press(screen.getAllByTestId('home-ask-diva')[0]!);
     expect(navigate).toHaveBeenCalledWith('/ai');
+    await fireEvent.press(screen.getByText('Find where'));
+    expect(navigate).toHaveBeenCalledWith('/where?type=organic');
   });
 
   it("sends a guest's question to the guest chat, where they have free questions", async () => {

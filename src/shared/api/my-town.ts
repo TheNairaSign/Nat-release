@@ -23,6 +23,7 @@ function parseListing(row: unknown): TownListing | null {
     hasBins: t.hasBins === true,
     latitude: num(t.latitude),
     longitude: num(t.longitude),
+    verified: t.verified === true,
   };
 }
 
@@ -88,7 +89,7 @@ export async function fetchMyTown(
         return parsed ? [parsed] : [];
       })
     : [];
-  return { id: pick.id, name: pick.name, logo: pick.logo, bins, notes: str(data?.notes) };
+  return { id: pick.id, name: pick.name, logo: pick.logo, bins, notes: str(data?.notes), verified: pick.verified === true };
 }
 
 export async function saveAccountBinTips(http: HttpClient, tips: SavedBinTip[]): Promise<boolean> {

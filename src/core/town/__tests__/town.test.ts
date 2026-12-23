@@ -1,6 +1,7 @@
 import {
   hasTip,
   instructionSteps,
+  itemInstruction,
   parseBinTips,
   pickMyTown,
   sortIntoBins,
@@ -106,6 +107,23 @@ describe('town', () => {
     const strict = sortIntoBins([{ tag: 5, material: null, label: 'plastic bags' }], bins.slice(0, 2));
     expect(strict.map((g) => g.bin?._id ?? 'none')).toEqual(['blue']);
     expect(sortIntoBins([{ tag: 6, material: 'ceramic', label: 'mug' }], bins.slice(0, 2))[0]?.bin).toBeNull();
+  });
+
+  it("gives each item the town's instruction for the rule it matched", () => {
+    const bins = [
+      {
+        _id: 'blue',
+        name: 'Blue',
+        color: '#2563eb',
+        photoUrl: null,
+        materials: [{ material: 'Plastics', instruction: ' Rinse it. ' }, { material: 'bags', accepted: false, instruction: 'No bags.' }],
+      },
+      { _id: 'grey', name: 'Grey', color: '#777777', photoUrl: null, materials: [{ material: 'others', instruction: 'Bag it.' }] },
+    ];
+    expect(itemInstruction('plastic', 'bottle', bins)).toBe('Rinse it.');
+    expect(itemInstruction(null, 'shopping bags', bins)).toBe('');
+    expect(itemInstruction('ceramic', 'mug', bins)).toBe('Bag it.');
+    expect(itemInstruction('ceramic', 'mug', bins.slice(0, 1))).toBe('');
   });
 
   it('tints a bin colour', () => {

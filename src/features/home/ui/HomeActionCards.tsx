@@ -4,7 +4,6 @@ import { Dimensions, View } from 'react-native';
 import {
   daysUntil,
   expiringChips,
-  recycleHref,
   type GroceryItem,
 } from '@/core/grocery';
 import { materialDisplayName } from '@/core/materials';
@@ -42,7 +41,6 @@ export function HomeActionCards({
   onAskHowTo,
   onFindWhere,
   onAskAboutGroceries,
-  onNavigate,
   onStartScanning,
   town = null,
   onOpenTown,
@@ -64,7 +62,6 @@ export function HomeActionCards({
   onAskHowTo: (question: string) => void;
   onFindWhere: (material: string | null) => void;
   onAskAboutGroceries: (items: GroceryItem[]) => void;
-  onNavigate: (href: string) => void;
   onStartScanning: () => void;
   /** The town this member subscribed to on its map link; its card leads (Dec 10). */
   town?: { id: string; name: string } | null;
@@ -184,8 +181,7 @@ export function HomeActionCards({
           <ActionCardButtons
             onAskDiva={() => onAskAboutGroceries(picked)}
             secondaryLabel="Find where"
-            // Where its packaging goes, from the item itself.
-            onSecondary={() => onNavigate(recycleHref(picked[0]?.packaging ?? null))}
+            onSecondary={() => onFindWhere('organic')}
           />
         ) : guest ? (
           <ActionCardButtons

@@ -4,7 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isAllowanceUsedUp } from '@/core/allowance';
 import { nearestInCrop, tapCrop, type IdentifiedItem } from '@/core/snapdivert';
-import { binTint, sortIntoBins, townContext, type MyTown, type SortedBin } from '@/core/town';
+import {
+  binTint,
+  itemInstruction,
+  sortIntoBins,
+  townContext,
+  type MyTown,
+  type SortedBin,
+  type TownBin,
+} from '@/core/town';
 import { askDivaWith } from '@/features/ai';
 import { GroceryAppHeader, GroceryHeaderLink, VoiceBars, uploadCartPhoto } from '@/features/grocery';
 import { createSnapSession, identify } from '@/features/snapdivert';
@@ -131,10 +139,27 @@ function ClarityBar({ onAsk }: { onAsk: (question: string) => void }) {
   );
 }
 
-function BinCard({ group, onOtherWays }: { group: SortedBin<IdentifiedItem>; onOtherWays: () => void }) {
+function BinCard({
+  group,
+  bins,
+  showInstructions,
+  onOtherWays,
+}: {
+  group: SortedBin<IdentifiedItem>;
+  bins: TownBin[];
+  showInstructions: boolean;
+  onOtherWays: () => void;
+}) {
   const theme = useTheme();
   const color = group.bin?.color ?? NOT_ACCEPTED;
   const n = group.items.length;
+  const notes =
+    showInstructions && group.bin
+      ? group.items.flatMap((item) => {
+          const text = itemInstruction(item.material, item.label, bins);
+          return text ? [{ item, text }] : [];
+        })
+      : [];
   return (
     <View
       testID="town-bin-group"
@@ -173,6 +198,27 @@ function BinCard({ group, onOtherWays }: { group: SortedBin<IdentifiedItem>; onO
         <Text numberOfLines={1} style={{ marginTop: 6, fontSize: 12, color: 'rgba(30,13,42,0.7)' }}>
           {group.items.map((i) => i.label).join(', ')}
         </Text>
+        {notes.length > 0 ? (
+          <View testID="town-item-instructions" style={{ marginTop: 8, gap: 6 }}>
+            {notes.map(({ item, text }) => (
+              <View key={item.tag} style={{ flexDirection: 'row', gap: 8 }}>
+                <View
+                  style={{
+                    width: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: color,
+                  }}
+                >
+                  <Text style={{ fontSize: 10, fontFamily: theme.font.bold, color: '#FFFFFF' }}>{item.tag}</Text>
+                </View>
+                <Text style={{ flex: 1, fontSize: 12, lineHeight: 16, color: '#1E0D2A' }}>{text}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Text style={{ fontSize: 15, fontFamily: theme.font.semibold, color: '#010B02' }}>
             {n} {n === 1 ? 'item' : 'items'}
@@ -612,7 +658,13 @@ export function TownBinScannerScreen({ guest = false }: { guest?: boolean }) {
           {phase === 'results' ? (
             <View accessibilityLabel="Where each item goes" style={{ marginTop: 16, gap: 12 }}>
               {groups.map((group) => (
-                <BinCard key={group.bin?._id ?? 'none'} group={group} onOtherWays={() => otherWays(group)} />
+                <BinCard
+                  key={group.bin?._id ?? 'none'}
+                  group={group}
+                  bins={town?.bins ?? []}
+                  showInstructions={Boolean(town?.verified)}
+                  onOtherWays={() => otherWays(group)}
+                />
               ))}
             </View>
           ) : null}

@@ -168,9 +168,14 @@ function BinInfo({
     </View>
   );
   const line = (text: string) => (
-    <Text numberOfLines={2} style={{ flex: 1, fontSize: 12.5, lineHeight: 17, color: '#0f172a' }}>
-      {text}
-    </Text>
+    <ScrollView
+      style={{ flex: 1, maxHeight: 85 }}
+      nestedScrollEnabled
+      showsVerticalScrollIndicator={false}
+      testID="where-town-bin-text"
+    >
+      <Text style={{ fontSize: 12.5, lineHeight: 17, color: '#0f172a' }}>{text}</Text>
+    </ScrollView>
   );
   if (!bins.length) return row(line(`${place} hasn't added its bins yet.`));
   if (!material) {

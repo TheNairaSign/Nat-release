@@ -19,6 +19,7 @@ export type MyTown = {
   logo: string | null;
   bins: TownBin[];
   notes: string;
+  verified?: boolean;
 };
 
 export type TownListing = {
@@ -28,6 +29,7 @@ export type TownListing = {
   hasBins: boolean;
   latitude: number | null;
   longitude: number | null;
+  verified?: boolean;
 };
 
 export const NEARBY_KM = 25;
@@ -161,6 +163,18 @@ export function binFor(material: string | null, label: string, bins: TownBin[]):
     if (bin.materials.some((r) => isCatchAll(r) && r.accepted !== false)) return bin;
   }
   return null;
+}
+
+export function itemInstruction(material: string | null, label: string, bins: TownBin[]): string {
+  for (const bin of bins) {
+    const rule = bin.materials.find((r) => ruleMatches(r, material, label));
+    if (rule) return rule.accepted === false ? '' : (rule.instruction?.trim() ?? '');
+  }
+  for (const bin of bins) {
+    const rule = bin.materials.find((r) => isCatchAll(r) && r.accepted !== false);
+    if (rule) return rule.instruction?.trim() ?? '';
+  }
+  return '';
 }
 
 export type SortedBin<T> = { bin: TownBin | null; items: T[] };

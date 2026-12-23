@@ -4,6 +4,7 @@ export {
   binTint,
   chipTextColor,
   sortIntoBins,
+  itemInstruction,
   hasTip,
   instructionSteps,
   parseBinTips,

@@ -228,7 +228,6 @@ export function HomeScreen({
           openDivaWith(buildFoodCardOpening(items));
           navigation.navigate('/ai');
         }}
-        onNavigate={(href) => navigation.navigate(href)}
         town={developer.on ? null : myTown}
         binsTown={binsTown}
         binTips={binTips}

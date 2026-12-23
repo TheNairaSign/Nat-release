@@ -93,7 +93,7 @@ function BinChip({ bin, picked, onPress }: { bin: TownBin; picked: boolean; onPr
   );
 }
 
-function AskTownBar({ town, onAsk, width = 250 }: { town: MyTown; onAsk: (question: string) => void; width?: number }) {
+function AskTownBar({ onAsk, width = 250 }: { onAsk: (question: string) => void; width?: number }) {
   const [draft, setDraft] = useState('');
   const speech = useSpeechInput(useCallback((text: string) => setDraft(text), []));
   const send = () => {
@@ -134,9 +134,9 @@ function AskTownBar({ town, onAsk, width = 250 }: { town: MyTown; onAsk: (questi
         onChangeText={setDraft}
         onSubmitEditing={send}
         returnKeyType="send"
-        placeholder={speech.listening ? 'Listening…' : `Ask ${town.name} waste AI`}
+        placeholder={speech.listening ? 'Listening…' : 'Ask DiVA'}
         placeholderTextColor="#797391"
-        accessibilityLabel={`Ask ${town.name} waste AI`}
+        accessibilityLabel="Ask DiVA"
         style={{ flex: 1, minWidth: 0, fontSize: 15, color: '#1E0D2A', textAlign: 'center', paddingVertical: 0 }}
       />
       <Pressable testID="town-ask-send" onPress={send} accessibilityLabel="Ask" hitSlop={8}>
@@ -285,7 +285,7 @@ export function TownBinsCard({
         </Text>
         <View style={{ marginTop: 12, width: '100%' }}>{chips}</View>
         <View style={{ marginTop: 18, width: '100%', paddingHorizontal: 16 }}>
-          <AskTownBar town={town} onAsk={onAsk} />
+          <AskTownBar onAsk={onAsk} />
         </View>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: -22, zIndex: 20, alignItems: 'center' }}>
           <SnapItButton onPress={onSnap} />
@@ -401,7 +401,7 @@ export function TownBinsCard({
       ) : null}
 
       <View style={{ marginTop: 32 }}>
-        <AskTownBar town={town} onAsk={onAsk} />
+        <AskTownBar onAsk={onAsk} />
       </View>
       <View style={{ position: 'absolute', right: 12, bottom: -22, zIndex: 20 }}>
         <SnapItButton onPress={onSnap} />
