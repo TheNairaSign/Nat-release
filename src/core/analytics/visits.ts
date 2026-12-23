@@ -13,6 +13,8 @@ export type TrackedApp =
   | 'impact'
   | 'profile'
   | 'events'
+  | 'friends'
+  | 'town'
   | 'auth'
   | 'other';
 
@@ -26,7 +28,16 @@ export type TrackedEvent =
   | 'where_event_category'
   | 'diva_question'
   | 'grocery_scan'
-  | 'snap_scan';
+  | 'snap_scan'
+  | 'town_ask'
+  | 'town_snap'
+  | 'town_bin_open'
+  | 'town_tip_saved'
+  | 'town_scan'
+  | 'curbside_post'
+  | 'curbside_gone'
+  | 'friends_chat'
+  | 'home_tile';
 
 /** A visit ends after 30 minutes without activity, as on web. */
 export const VISIT_IDLE_MS = 30 * 60 * 1000;
@@ -41,6 +52,8 @@ export function appForPath(pathname: string): TrackedApp {
   if (path === '/' || path.startsWith('/home') || path.startsWith('/dashboard') || path.startsWith('/waste-apps')) {
     return 'home';
   }
+  if (path.startsWith('/friends')) return 'friends';
+  if (path.startsWith('/town-bins')) return 'town';
   if (path.startsWith('/where') || path.startsWith('/saved-places') || path.startsWith('/dropoff') || path.startsWith('/log-dropoff')) {
     return 'where';
   }
@@ -49,7 +62,7 @@ export function appForPath(pathname: string): TrackedApp {
   if (path.startsWith('/snapdivert')) return 'snapdivert';
   if (path.startsWith('/impact') || path.startsWith('/material-contributions')) return 'impact';
   if (path.startsWith('/campaigns')) return 'events';
-  if (/^\/(profile|tokens|notifications|friends)(\/|$)/.test(path)) return 'profile';
+  if (/^\/(profile|tokens|notifications)(\/|$)/.test(path)) return 'profile';
   if (/^\/(sign-in|sign-up|forgot-password|reset-password|verify-email)(\/|$)/.test(path)) return 'auth';
   return 'other';
 }

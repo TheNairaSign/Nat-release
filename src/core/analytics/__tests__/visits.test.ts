@@ -10,7 +10,11 @@ describe('appForPath', () => {
     expect(appForPath('/guest/ai')).toBe('diva');
     expect(appForPath('/snapdivert/history')).toBe('snapdivert');
     expect(appForPath('/campaigns/123')).toBe('events');
-    expect(appForPath('/friends')).toBe('profile');
+    expect(appForPath('/friends')).toBe('friends');
+    expect(appForPath('/friends/chat/abc')).toBe('friends');
+    expect(appForPath('/town-bins')).toBe('town');
+    expect(appForPath('/guest/town-bins')).toBe('town');
+    expect(appForPath('/notifications')).toBe('profile');
     expect(appForPath('/sign-in')).toBe('auth');
     expect(appForPath('/somewhere-else')).toBe('other');
   });

@@ -20,7 +20,7 @@ const POLL_MS = 5000;
 export function FriendChatScreen({ shareId }: { shareId: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { http, navigation, analytics } = usePorts();
+  const { http, navigation } = usePorts();
   const queryClient = useQueryClient();
   const chat = useQuery({
     queryKey: friendsKeys.chat(shareId),
@@ -35,10 +35,6 @@ export function FriendChatScreen({ shareId }: { shareId: string }) {
   const share = chat.data?.share ?? null;
   const messages = chat.data?.messages ?? null;
   const failed = chat.isError && !chat.data ? readHttpErrorMessage(chat.error, "This chat isn't available.") : null;
-
-  useEffect(() => {
-    analytics.track('friends_chat_view', { shareId });
-  }, [analytics, shareId]);
 
   useEffect(() => {
     if (messages?.length) list.current?.scrollToEnd({ animated: false });
@@ -57,7 +53,6 @@ export function FriendChatScreen({ shareId }: { shareId: string }) {
           current ? { ...current, messages: [...current.messages, message] } : current,
         );
       }
-      analytics.track('friends_chat_send', { shareId });
       setDraft('');
     } catch (error) {
       setProblem(readHttpErrorMessage(error, 'Something went wrong. Try again.'));

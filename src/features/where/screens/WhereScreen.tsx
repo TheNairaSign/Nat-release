@@ -257,7 +257,6 @@ export function WhereScreen({
   async function saveCardOrder(next: MapPanelFocus[]) {
     setCardOrderOpen(false);
     const custom = cardOrderToSave(next, defaultOrder);
-    analytics.track('where_card_order', { order: next.join(',') });
     if (guest) {
       if (custom.length) await kv.set(DEVICE_CARD_ORDER_KEY, custom).catch(() => undefined);
       else await kv.remove(DEVICE_CARD_ORDER_KEY).catch(() => undefined);
@@ -617,10 +616,7 @@ export function WhereScreen({
           onMarkerPress={(key) => {
             if (key.startsWith('curbside:')) {
               const item = curbsideById.get(key.slice('curbside:'.length));
-              if (item) {
-                analytics.track('curbside_open', { id: item.id });
-                setCurbsidePicked({ item });
-              }
+              if (item) setCurbsidePicked({ item });
               return;
             }
             const pin = pinByKey.get(key);

@@ -203,10 +203,7 @@ export function CurbsidePopup({
             color="#010B02"
             border="rgba(0,0,0,0.1)"
             icon={<MapPinGlyph color="#010B02" size={16} />}
-            onPress={() => {
-              analytics.track('curbside_directions', { id: item.id });
-              void linking.openUrl(curbsideDirectionsUrl(item));
-            }}
+            onPress={() => void linking.openUrl(curbsideDirectionsUrl(item))}
           />
         </View>
         {note ? (

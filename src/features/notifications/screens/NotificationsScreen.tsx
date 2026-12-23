@@ -45,7 +45,7 @@ const ICONS: Record<NotificationCategory, ReactNode> = {
 
 export function NotificationsScreen() {
   const theme = useTheme();
-  const { http, navigation, notifications, analytics } = usePorts();
+  const { http, navigation, notifications } = usePorts();
   const developer = useDeveloperMode();
   const social = developer.on === true;
   const queryClient = useQueryClient();
@@ -86,7 +86,6 @@ export function NotificationsScreen() {
       void markNotificationRead(http, n.id).catch(() => undefined);
     }
     const route = notificationRoute(n);
-    analytics.track('notification_open', { category: categoryOf(n), route: route ?? '' });
     if (route) navigation.navigate(route);
   }
 
@@ -102,7 +101,6 @@ export function NotificationsScreen() {
   function markAll() {
     const before = query.data;
     update((list) => list.map((x) => ({ ...x, read: true })));
-    analytics.track('notifications_mark_all', { count: unread });
     void markAllNotificationsRead(http).catch(() => {
       if (before) queryClient.setQueryData(notificationsQueryKey, before);
       setProblem("Couldn't mark them as read. Try again.");
