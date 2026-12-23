@@ -314,3 +314,25 @@ export function ChevronRightGlyph({ color, size, weight = 2 }: FeatherGlyphProps
     </Svg>
   );
 }
+
+export function ArrowRightGlyph({ color, size, strokeWidth = 2 }: FeatherGlyphProps & { strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Line x1="5" y1="12" x2="19" y2="12" stroke={color} {...stroke} strokeWidth={strokeWidth} />
+      <Polyline points="12 5 19 12 12 19" stroke={color} {...stroke} strokeWidth={strokeWidth} />
+    </Svg>
+  );
+}
+
+export function HeartOutlineFeatherGlyph({ color, size, strokeWidth = 2 }: FeatherGlyphProps & { strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        stroke={color}
+        {...stroke}
+        strokeWidth={strokeWidth}
+      />
+    </Svg>
+  );
+}

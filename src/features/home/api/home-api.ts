@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { parseGroceryItem, soonestFirst, type GroceryItem } from '@/core/grocery';
+import { parseBinTips, type SavedBinTip } from '@/core/town';
 import { fetchDisposeChips } from '@/shared/api/dispose-chips';
 import { unwrapDataObject, unwrapList } from '@/shared/api/unwrap';
 import type { HttpClient } from '@/shared/ports/http';
@@ -18,6 +19,7 @@ const profileSchema = z
       .passthrough()
       .nullable()
       .optional(),
+    savedBinTips: z.unknown().optional(),
   })
   .passthrough();
 
@@ -28,6 +30,7 @@ export type HomeProfile = {
   phoneNumber: string | null;
   /** The town they subscribed to (or added) on its map link (Dec 10 meeting). */
   townId: string | null;
+  binTips: SavedBinTip[];
   ready: boolean;
 };
 
@@ -59,6 +62,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       isEmailVerified: true,
       phoneNumber: null,
       townId: null,
+      binTips: [],
       ready: false,
     };
   }
@@ -74,6 +78,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       isEmailVerified: true,
       phoneNumber: null,
       townId: null,
+      binTips: [],
       ready: false,
     };
   }
@@ -86,6 +91,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
     isEmailVerified: dto.isEmailVerified === true,
     phoneNumber: dto.phoneNumber ?? null,
     townId: dto.municipalTownId || dto.municipalSubscription?.townId || null,
+    binTips: parseBinTips(dto.savedBinTips),
     ready: true,
   };
 }

@@ -20,7 +20,7 @@ export const ACTION_CARD_BG = {
 } as const;
 
 /** 252pt on the prototype's 852-tall screen (29.6%), from 196 on short screens. */
-const CARD_HEIGHT = Math.min(
+export const CARD_HEIGHT = Math.min(
   252,
   Math.max(196, Math.round(Dimensions.get('window').height * 0.296)),
 );

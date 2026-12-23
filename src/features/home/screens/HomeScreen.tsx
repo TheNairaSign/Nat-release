@@ -8,8 +8,16 @@ import {
   type DropoffSuccessPayload,
 } from '@/core/dropoff';
 import { disposeChipsOrFallback } from '@/core/materials';
+import {
+  DEVICE_BIN_TIPS_KEY,
+  hasTip,
+  parseBinTips,
+  toggledTips,
+  townContext,
+  type SavedBinTip,
+} from '@/core/town';
 import { isCoveredPosition } from '@/core/where';
-import { openDivaWith } from '@/features/ai';
+import { askDivaWith, openDivaWith } from '@/features/ai';
 import {
   fetchActiveGroceries,
   fetchDisposeChips,
@@ -20,6 +28,7 @@ import {
   homeProfileQueryKey,
   publicTownsQueryKey,
   requestHomeOtp,
+  type HomeProfile,
 } from '../api/home-api';
 import { AskDivaBox } from '../ui/AskDivaBox';
 import { DropoffSuccessModal } from '../ui/DropoffSuccessModal';
@@ -28,7 +37,9 @@ import { HomeMeter } from '../ui/HomeMeter';
 import { HomeNoticeBanner } from '../ui/HomeNoticeBanner';
 import { SafariBanner } from '../ui/SafariBanner';
 import { WasteAppsRow } from '../ui/WasteAppsRow';
-import { useQuery } from '@/shared/api';
+import { useQuery, useQueryClient } from '@/shared/api';
+import { fetchMyTown, myTownQueryKey, saveAccountBinTips } from '@/shared/api/my-town';
+import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, Text } from '@/shared/ui';
@@ -53,7 +64,9 @@ export function HomeScreen({
   onRequireSignIn?: () => void;
 }) {
   const theme = useTheme();
-  const { http, navigation, kv, location, linking } = usePorts();
+  const { http, navigation, kv, location, linking, analytics } = usePorts();
+  const queryClient = useQueryClient();
+  const developer = useDeveloperMode();
   const [selected, setSelected] = useState<string | null>(null);
   const [otpError, setOtpError] = useState('');
   const [success, setSuccess] = useState<DropoffSuccessPayload | null>(null);
@@ -116,6 +129,32 @@ export function HomeScreen({
     enabled: Boolean(townId),
   });
   const myTown = townId ? (townsQuery.data ?? []).find((t) => t.id === townId) ?? null : null;
+  const binsTownQuery = useQuery({
+    queryKey: myTownQueryKey(townId),
+    queryFn: () => fetchMyTown(http, townId, () => location.getCurrentPosition()),
+    enabled: developer.on && (guest || profileQuery.isSuccess),
+  });
+  const binsTown = developer.on ? (binsTownQuery.data ?? null) : null;
+  const deviceTipsQuery = useQuery({
+    queryKey: ['town', 'device-bin-tips'],
+    queryFn: async () => parseBinTips(await kv.get<unknown>(DEVICE_BIN_TIPS_KEY)),
+    enabled: developer.on && guest,
+  });
+  const binTips = guest ? (deviceTipsQuery.data ?? []) : (profile?.binTips ?? []);
+
+  async function toggleBinTip(tip: SavedBinTip) {
+    const next = toggledTips(binTips, tip);
+    if (hasTip(next, tip)) analytics.track('town_tip_saved');
+    if (guest) {
+      queryClient.setQueryData(['town', 'device-bin-tips'], next);
+      await kv.set(DEVICE_BIN_TIPS_KEY, next).catch(() => undefined);
+      return;
+    }
+    const before = queryClient.getQueryData<HomeProfile>(homeProfileQueryKey);
+    if (before) queryClient.setQueryData<HomeProfile>(homeProfileQueryKey, { ...before, binTips: next });
+    const ok = await saveAccountBinTips(http, next).catch(() => false);
+    if (!ok && before) queryClient.setQueryData<HomeProfile>(homeProfileQueryKey, before);
+  }
   const chips = disposeChipsOrFallback(materialsQuery.data ?? []);
   const meter = impactMeter(guest ? 0 : (profile?.carbonUnits ?? 0));
   const groceries = guest ? [] : (groceriesQuery.data ?? null);
@@ -183,7 +222,20 @@ export function HomeScreen({
           navigation.navigate('/ai');
         }}
         onNavigate={(href) => navigation.navigate(href)}
-        town={myTown}
+        town={developer.on ? null : myTown}
+        binsTown={binsTown}
+        binTips={binTips}
+        onToggleBinTip={(tip) => void toggleBinTip(tip)}
+        onAskTown={(town, question) => {
+          analytics.track('town_ask');
+          askDivaWith(question, townContext(town));
+          navigation.navigate(guest ? '/guest/ai' : '/ai');
+        }}
+        onSnapTown={() => {
+          analytics.track('town_snap');
+          navigation.navigate(guest ? '/guest/snapdivert' : '/snapdivert');
+        }}
+        onOpenTownBin={(town, binId) => analytics.track('town_bin_open', { binId, townId: town.id })}
         // Where narrowed to the town's own places and events.
         onOpenTown={(town) => navigation.navigate(`/where?organization=${encodeURIComponent(town.name)}`)}
         // Guests can scan too; the scanner asks them to sign up afterwards.

@@ -8,6 +8,7 @@ import {
   type GroceryItem,
 } from '@/core/grocery';
 import { materialDisplayName } from '@/core/materials';
+import type { MyTown, SavedBinTip } from '@/core/town';
 import { SnapCarousel } from '@/shared/ui/SnapCarousel';
 import { Text } from '@/shared/ui';
 import { CameraGlyph } from '@/shared/ui/icons/featherGlyphs';
@@ -20,6 +21,7 @@ import {
   Chip,
   ChipRow,
 } from './ActionCard';
+import { TownBinsCard } from './TownBinsCard';
 
 const WINDOW_W = Dimensions.get('window').width;
 
@@ -44,6 +46,12 @@ export function HomeActionCards({
   onStartScanning,
   town = null,
   onOpenTown,
+  binsTown = null,
+  binTips = [],
+  onToggleBinTip,
+  onAskTown,
+  onSnapTown,
+  onOpenTownBin,
 }: {
   guest: boolean;
   materialsLoading: boolean;
@@ -61,6 +69,12 @@ export function HomeActionCards({
   /** The town this member subscribed to on its map link; its card leads (Dec 10). */
   town?: { id: string; name: string } | null;
   onOpenTown?: (town: { id: string; name: string }) => void;
+  binsTown?: MyTown | null;
+  binTips?: SavedBinTip[];
+  onToggleBinTip?: (tip: SavedBinTip) => void;
+  onAskTown?: (town: MyTown, question: string) => void;
+  onSnapTown?: () => void;
+  onOpenTownBin?: (town: MyTown, binId: string) => void;
 }) {
   const [active, setActive] = useState(0);
   const [pickIds, setPickIds] = useState<string[]>([]);
@@ -217,7 +231,18 @@ export function HomeActionCards({
 
   const ordered =
     expiring || outsideCoverage ? [groceryCard, disposeCard] : [disposeCard, groceryCard];
-  const cards = townCard ? [townCard, ...ordered] : ordered;
+  const binsCard = binsTown ? (
+    <TownBinsCard
+      key="town-bins"
+      town={binsTown}
+      tips={binTips}
+      onToggleTip={(tip) => onToggleBinTip?.(tip)}
+      onAsk={(question) => onAskTown?.(binsTown, question)}
+      onSnap={() => onSnapTown?.()}
+      onOpenBin={(binId) => onOpenTownBin?.(binsTown, binId)}
+    />
+  ) : null;
+  const cards = binsCard ? [...ordered, binsCard] : townCard ? [townCard, ...ordered] : ordered;
 
   // Full-bleed, as the prototype: cards 6.6% in, 17pt apart, the next one peeking at
   // the right (9.2%); each card is 84.2% of the screen. Room under them for the
