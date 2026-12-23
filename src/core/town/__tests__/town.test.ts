@@ -3,6 +3,8 @@ import {
   instructionSteps,
   parseBinTips,
   pickMyTown,
+  sortIntoBins,
+  binTint,
   toggledTips,
   townContext,
   townTitleSize,
@@ -45,6 +47,7 @@ describe('town', () => {
           _id: 'b',
           name: 'Blue bin',
           color: '#00f',
+          photoUrl: null,
           materials: [
             { material: 'plastic', instruction: ' Rinse it. ' },
             { material: 'bags', accepted: false },
@@ -80,5 +83,33 @@ describe('town', () => {
     expect(townTitleSize('hamden').fontSize).toBe(30);
     expect(townTitleSize('west haven').fontSize).toBe(25);
     expect(townTitleSize('north branford').fontSize).toBe(22);
+  });
+
+  it('sorts items into the town bins, not accepted last', () => {
+    const bins = [
+      { _id: 'blue', name: 'Blue', color: '#2563eb', photoUrl: null, materials: [{ material: 'Plastics' }, { material: 'bags', accepted: false }] },
+      { _id: 'brown', name: 'Brown', color: '#8B5A2B', photoUrl: null, materials: [{ material: 'organics' }] },
+      { _id: 'grey', name: 'Grey', color: '#777777', photoUrl: null, materials: [{ material: 'others' }] },
+    ];
+    const items = [
+      { tag: 1, material: 'plastic', label: 'bottle' },
+      { tag: 2, material: 'food', label: 'banana peel' },
+      { tag: 3, material: 'plastic', label: 'plastic bags' },
+      { tag: 4, material: 'ceramic', label: 'mug' },
+    ];
+    const groups = sortIntoBins(items, bins).map((g) => [g.bin?._id ?? 'none', g.items.map((i) => i.tag)]);
+    expect(groups).toEqual([
+      ['blue', [1, 3]],
+      ['brown', [2]],
+      ['grey', [4]],
+    ]);
+    const strict = sortIntoBins([{ tag: 5, material: null, label: 'plastic bags' }], bins.slice(0, 2));
+    expect(strict.map((g) => g.bin?._id ?? 'none')).toEqual(['blue']);
+    expect(sortIntoBins([{ tag: 6, material: 'ceramic', label: 'mug' }], bins.slice(0, 2))[0]?.bin).toBeNull();
+  });
+
+  it('tints a bin colour', () => {
+    expect(binTint('#2563eb', 0.1)).toBe('rgba(37,99,235,0.1)');
+    expect(binTint('blue', 0.2)).toBe('rgba(0,0,0,0.2)');
   });
 });

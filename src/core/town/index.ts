@@ -1,5 +1,7 @@
 export {
   DEVICE_BIN_TIPS_KEY,
+  binTint,
+  sortIntoBins,
   hasTip,
   instructionSteps,
   parseBinTips,
@@ -9,6 +11,7 @@ export {
   townTitleSize,
   type MyTown,
   type SavedBinTip,
+  type SortedBin,
   type TownBin,
   type TownBinMaterial,
   type TownListing,

@@ -9,6 +9,7 @@ export type TownBin = {
   _id: string;
   name: string;
   color: string;
+  photoUrl: string | null;
   materials: TownBinMaterial[];
 };
 
@@ -117,4 +118,71 @@ export function townTitleSize(name: string): { fontSize: number; lineHeight: num
   if (n > 13) return { fontSize: 22, lineHeight: 30 };
   if (n > 9) return { fontSize: 25, lineHeight: 34 };
   return { fontSize: 30, lineHeight: 36 };
+}
+
+const SAME_AS: Record<string, string[]> = {
+  plastic: ['plastic', 'plastics', 'plastic bottle', 'bottles'],
+  paper: ['paper', 'papers', 'newspaper', 'magazines', 'books', 'mail'],
+  cardboard: ['cardboard', 'carton', 'cartons', 'boxes', 'paper'],
+  glass: ['glass', 'jars', 'glass bottle'],
+  metal: ['metal', 'metals', 'cans', 'aluminium', 'aluminum', 'tin', 'steel', 'scrap metal'],
+  wood: ['wood', 'lumber', 'yard waste', 'brush'],
+  fabric: ['fabric', 'fabrics', 'textile', 'textiles', 'clothing', 'clothes'],
+  electronics: ['electronics', 'e-waste', 'ewaste', 'batteries'],
+  rubber: ['rubber', 'tires', 'tyres'],
+  ceramic: ['ceramic', 'ceramics'],
+  food: ['organics', 'organic', 'food', 'food scraps', 'compost', 'yard waste'],
+  organic: ['organics', 'organic', 'food', 'food scraps', 'compost'],
+};
+
+const CATCH_ALL = /^(others?|trash|general|general waste|landfill|garbage|rubbish|everything else)$/i;
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/s$/, '');
+
+const isCatchAll = (rule: TownBinMaterial) => CATCH_ALL.test(rule.material.trim());
+
+function ruleMatches(rule: TownBinMaterial, material: string | null, label: string): boolean {
+  const ruleWord = norm(rule.material);
+  if (!ruleWord || isCatchAll(rule)) return false;
+  const words = material ? (SAME_AS[material.toLowerCase()] ?? [material]) : [];
+  if (words.some((w) => norm(w) === ruleWord)) return true;
+  const name = label.toLowerCase();
+  return Boolean(
+    name && (name.includes(ruleWord) || (rule.shapes ?? []).some((s) => s && name.includes(s.toLowerCase()))),
+  );
+}
+
+export function binFor(material: string | null, label: string, bins: TownBin[]): TownBin | null {
+  for (const bin of bins) {
+    const rule = bin.materials.find((r) => ruleMatches(r, material, label));
+    if (rule) return rule.accepted === false ? null : bin;
+  }
+  for (const bin of bins) {
+    if (bin.materials.some((r) => isCatchAll(r) && r.accepted !== false)) return bin;
+  }
+  return null;
+}
+
+export type SortedBin<T> = { bin: TownBin | null; items: T[] };
+
+export function sortIntoBins<T extends { material: string | null; label: string }>(
+  items: T[],
+  bins: TownBin[],
+): SortedBin<T>[] {
+  const groups = new Map<string, SortedBin<T>>();
+  for (const bin of bins) groups.set(bin._id, { bin, items: [] });
+  const rejected: SortedBin<T> = { bin: null, items: [] };
+  for (const item of items) {
+    const bin = binFor(item.material, item.label, bins);
+    if (bin) groups.get(bin._id)!.items.push(item);
+    else rejected.items.push(item);
+  }
+  return [...groups.values(), rejected].filter((g) => g.items.length > 0);
+}
+
+export function binTint(hex: string, alpha: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return `rgba(0,0,0,${alpha})`;
+  const n = parseInt(m[1]!, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }

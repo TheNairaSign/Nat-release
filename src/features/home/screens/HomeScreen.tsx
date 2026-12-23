@@ -240,7 +240,7 @@ export function HomeScreen({
         }}
         onSnapTown={() => {
           analytics.track('town_snap');
-          navigation.navigate(guest ? '/guest/snapdivert' : '/snapdivert');
+          navigation.navigate(guest ? '/guest/town-bins' : '/town-bins');
         }}
         onOpenTownBin={(town, binId) => analytics.track('town_bin_open', { binId, townId: town.id })}
         // Where narrowed to the town's own places and events.

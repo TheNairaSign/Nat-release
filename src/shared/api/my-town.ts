@@ -45,6 +45,7 @@ function parseBin(row: unknown): TownBin | null {
     _id: b._id,
     name: b.name,
     color: str(b.color) || '#9CA3AF',
+    photoUrl: str((b.photo as Record<string, unknown> | null | undefined)?.url) || null,
     materials: Array.isArray(b.materials)
       ? b.materials.flatMap((m) => {
           const parsed = parseMaterial(m);

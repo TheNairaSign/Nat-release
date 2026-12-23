@@ -84,6 +84,8 @@ const GROCERY_PATHS = [
   '/snapdivert',
   '/guest/ai/grocery',
   '/guest/snapdivert',
+  '/town-bins',
+  '/guest/town-bins',
 ];
 
 /**
