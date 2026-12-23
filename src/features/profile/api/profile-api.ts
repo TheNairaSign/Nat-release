@@ -1,3 +1,4 @@
+import { readErrorBody } from '@/shared/api/errors';
 import { unwrapDataObject } from '@/shared/api/unwrap';
 import type { HttpClient } from '@/shared/ports/http';
 
@@ -15,6 +16,7 @@ export type ProfileUser = {
   impactMeasurement?: string;
   itemsCount: Record<string, number>;
   isEmailVerified?: boolean;
+  isAdmin?: boolean;
 };
 
 export const profileUserQueryKey = ['profile', 'user'] as const;
@@ -52,6 +54,7 @@ function asUser(raw: Record<string, unknown> | null): ProfileUser | null {
         : undefined,
     itemsCount: items,
     isEmailVerified: raw.isEmailVerified === true,
+    isAdmin: raw.isAdmin === true,
   };
 }
 
@@ -106,4 +109,26 @@ export async function updateProfilePhoto(
     unwrapDataObject(response.body) ??
       (response.body as Record<string, unknown>),
   );
+}
+
+export async function deleteMyAccount(
+  http: HttpClient,
+  confirm: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const response = await http.request({
+      path: '/profile',
+      method: 'DELETE',
+      body: { confirm },
+    });
+    if (response.status >= 200 && response.status < 300) return { ok: true };
+    return {
+      ok: false,
+      message:
+        readErrorBody(response.body) ??
+        "We couldn't delete your account. Please try again.",
+    };
+  } catch {
+    return { ok: false, message: "We couldn't delete your account. Please try again." };
+  }
 }
