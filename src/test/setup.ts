@@ -32,6 +32,8 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: async () => ({ status: 'granted' }),
   getDevicePushTokenAsync: async () => ({ data: 'a'.repeat(120) }),
   setBadgeCountAsync: jest.fn(),
+  getLastNotificationResponseAsync: async () => null,
+  addNotificationResponseReceivedListener: () => ({ remove: jest.fn() }),
   AndroidImportance: { DEFAULT: 3 },
 }));
 

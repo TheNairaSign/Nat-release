@@ -70,6 +70,22 @@ export function createExpoNotifications(): Notifications {
         return null;
       }
     },
+    onOpened(listener) {
+      const seen = new Set<string>();
+      const handle = (response: ExpoNotifications.NotificationResponse | null) => {
+        if (!response) return;
+        const id = response.notification.request.identifier;
+        if (seen.has(id)) return;
+        seen.add(id);
+        const data = response.notification.request.content.data;
+        listener(data && typeof data === 'object' ? (data as Record<string, unknown>) : {});
+      };
+      if (Platform.OS !== 'web') {
+        void ExpoNotifications.getLastNotificationResponseAsync().then(handle).catch(() => undefined);
+      }
+      const subscription = ExpoNotifications.addNotificationResponseReceivedListener(handle);
+      return () => subscription.remove();
+    },
     async setBadgeCount(count) {
       try {
         await ExpoNotifications.setBadgeCountAsync(Math.max(0, count));

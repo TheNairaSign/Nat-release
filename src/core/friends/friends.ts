@@ -23,6 +23,8 @@ export type FriendShare = {
   kind: 'food' | 'thing';
   name: string;
   quantity: number;
+  imageUrl: string | null;
+  box: { xMin: number; yMin: number; xMax: number; yMax: number } | null;
   expiresOn: string | null;
   condition: 'good' | 'repair' | 'broken' | null;
   note: string;
@@ -69,6 +71,13 @@ export function parseOverview(raw: unknown): FriendsOverview {
 
 const CONDITIONS = ['good', 'repair', 'broken'] as const;
 
+function parseBox(raw: unknown): FriendShare['box'] {
+  if (!raw || typeof raw !== 'object') return null;
+  const row = raw as Record<string, unknown>;
+  const [xMin, yMin, xMax, yMax] = [row.xMin, row.yMin, row.xMax, row.yMax].map(Number) as [number, number, number, number];
+  return [xMin, yMin, xMax, yMax].every(Number.isFinite) ? { xMin, yMin, xMax, yMax } : null;
+}
+
 export function parseShare(raw: unknown): FriendShare | null {
   if (!raw || typeof raw !== 'object') return null;
   const row = raw as Record<string, unknown>;
@@ -81,6 +90,8 @@ export function parseShare(raw: unknown): FriendShare | null {
     kind: row.kind === 'thing' ? 'thing' : 'food',
     name: str(row.name),
     quantity: typeof row.quantity === 'number' && row.quantity > 0 ? row.quantity : 1,
+    imageUrl: str(row.imageUrl) || null,
+    box: parseBox(row.box),
     expiresOn: str(row.expiresOn) || null,
     condition,
     note: str(row.note),
@@ -124,4 +135,41 @@ export function inviteMessage(code: string): string {
     `Let's save food and things from the bin together on NatCycle. ` +
     `Get the app at https://natcycle.app, then go to Profile → Friends → Add a friend and enter my code: ${code}`
   );
+}
+
+export type FriendMessage = { id: string; text: string; mine: boolean; createdAt: string };
+
+export type FriendChat = { share: FriendShare | null; with: FriendPerson | null; messages: FriendMessage[] };
+
+export function parseMessage(raw: unknown): FriendMessage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const row = raw as Record<string, unknown>;
+  return str(row.id) ? { id: str(row.id), text: str(row.text), mine: row.mine === true, createdAt: str(row.createdAt) } : null;
+}
+
+export function parseChat(raw: unknown): FriendChat {
+  const row = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return { share: parseShare(row.share), with: parsePerson(row.with), messages: list(row.messages, parseMessage) };
+}
+
+export function parseUnread(raw: unknown): { total: number; byShare: Record<string, number> } {
+  const row = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const byShare: Record<string, number> = {};
+  if (row.byShare && typeof row.byShare === 'object') {
+    for (const [id, n] of Object.entries(row.byShare as Record<string, unknown>)) {
+      if (typeof n === 'number' && n > 0) byShare[id] = n;
+    }
+  }
+  return { total: typeof row.total === 'number' ? row.total : 0, byShare };
+}
+
+export const canChat = (share: FriendShare) => share.status === 'saved' && (share.mine || share.savedByMe);
+
+export const chatWithName = (share: FriendShare) => (share.mine ? share.savedBy?.name : share.owner.name) ?? 'your friend';
+
+export function chatSuggestions(share: FriendShare | null): string[] {
+  if (!share) return [];
+  return share.mine
+    ? ["It's on my porch, come by any time today.", 'When can you pick it up?']
+    : ['Thanks! When can I pick it up?', 'I can come by this evening.'];
 }
