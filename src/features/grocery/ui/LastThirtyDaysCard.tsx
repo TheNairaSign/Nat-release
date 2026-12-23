@@ -59,8 +59,10 @@ export function LastThirtyDaysCard({
   foods,
   buyLess = [],
   onMakeRecipe,
+  empty = false,
 }: {
   share: number;
+  empty?: boolean;
   /** Absent from older servers: then the card doesn't open. */
   foods?: GroceryFoodWaste[];
   buyLess?: GroceryFoodWaste[];
@@ -91,13 +93,30 @@ export function LastThirtyDaysCard({
 
         <View style={{ position: 'absolute', left: 52, top: 45, flexDirection: 'row', alignItems: 'center', gap: 26 }}>
           <Text style={{ fontSize: 34, lineHeight: 38, fontFamily: theme.font.bold, letterSpacing: -1.36, color: '#1E0D2A' }}>
-            {diverted}%
+            {empty ? '–' : `${diverted}%`}
           </Text>
           <Text style={{ fontSize: 14, lineHeight: 17, fontFamily: theme.font.bold, color: '#000000' }}>Diverted</Text>
         </View>
 
         {/* Web: 52 wide at right 49. 62 wide here (so "landfilled" never wraps in the app's
             font), moved 5 right to keep the same centre. */}
+        {empty ? (
+          <Text
+            testID="grocery-stats-empty"
+            style={{
+              position: 'absolute',
+              right: 34,
+              top: 38,
+              width: 118,
+              textAlign: 'right',
+              fontSize: 11,
+              lineHeight: 14,
+              color: 'rgba(30,13,42,0.6)',
+            }}
+          >
+            Mark food Eaten or Thrown away to see your share
+          </Text>
+        ) : (
         <Text
           style={{
             position: 'absolute',
@@ -113,11 +132,18 @@ export function LastThirtyDaysCard({
         >
           {`${landfilled}%\nlandfilled`}
         </Text>
+        )}
 
         {/* Green reads first, so it sits on the left. */}
         <View style={{ position: 'absolute', left: 29, right: 31, top: 88, flexDirection: 'row', gap: 2 }}>
-          {diverted > 0 ? <Bar color={GREEN} grow={diverted} /> : null}
-          {landfilled > 0 ? <Bar color={RED} grow={landfilled} /> : null}
+          {empty ? (
+            <Bar color="#D9D6D9" grow={1} />
+          ) : (
+            <>
+              {diverted > 0 ? <Bar color={GREEN} grow={diverted} /> : null}
+              {landfilled > 0 ? <Bar color={RED} grow={landfilled} /> : null}
+            </>
+          )}
         </View>
 
         <View style={{ position: 'absolute', left: 29, right: 24, top: 126, flexDirection: 'row', gap: 7 }}>

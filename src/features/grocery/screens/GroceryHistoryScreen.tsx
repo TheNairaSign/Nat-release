@@ -6,6 +6,7 @@ import {
   buildDivertContext,
   buildDivertQuestion,
   daysUntil,
+  needsAnswer,
   recycleHref,
   type GroceryItem,
   type GroceryItemStatus,
@@ -336,27 +337,14 @@ export function GroceryHistoryScreen() {
           </View>
         ) : null}
 
-        {!loading && hasStats && stats ? (
+        {!loading ? (
           <LastThirtyDaysCard
-            share={stats.savedShare ?? 0}
-            foods={stats.foods}
-            buyLess={stats.buyLess}
+            share={stats?.savedShare ?? 0}
+            empty={!hasStats}
+            foods={hasStats ? stats?.foods : undefined}
+            buyLess={hasStats ? stats?.buyLess : undefined}
             onMakeRecipe={expiring.length > 0 ? () => setMakingRecipe(true) : undefined}
           />
-        ) : null}
-
-        {!loading && !hasStats && expiring.length > 0 ? (
-          // No stats card yet: "Make a recipe →" on its own. With the card, the button is in it.
-          // It opens the recipe sheet, not the chat.
-          <View style={{ marginBottom: 16, alignItems: 'flex-end' }}>
-            <Pressable
-              testID="grocery-make-recipe"
-              onPress={() => setMakingRecipe(true)}
-              style={{ height: 36, width: 132, borderRadius: 999, backgroundColor: '#D3FD5D', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={{ fontSize: 14, color: '#010B02' }}>Make a recipe →</Text>
-            </Pressable>
-          </View>
         ) : null}
 
         {loading ? null : scans.length === 0 ? (
@@ -540,7 +528,7 @@ export function GroceryHistoryScreen() {
             startSettle(acting, 'discarded');
           }}
           onShare={
-            developer.on && (acting.status === 'active' || acting.status === 'expired')
+            developer.on && acting.status === 'active' && !needsAnswer(acting)
               ? () => void shareItem(acting)
               : undefined
           }
