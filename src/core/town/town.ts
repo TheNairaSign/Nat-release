@@ -143,7 +143,7 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/s$/, '');
 
 const isCatchAll = (rule: TownBinMaterial) => CATCH_ALL.test(rule.material.trim());
 
-function ruleMatches(rule: TownBinMaterial, material: string | null, label: string): boolean {
+export function ruleMatches(rule: TownBinMaterial, material: string | null, label: string): boolean {
   const ruleWord = norm(rule.material);
   if (!ruleWord || isCatchAll(rule)) return false;
   const words = material ? (SAME_AS[material.toLowerCase()] ?? [material]) : [];

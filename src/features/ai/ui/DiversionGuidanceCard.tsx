@@ -16,9 +16,11 @@ import {
   AlertTriangleGlyph,
   CalendarGlyph,
   ExternalLinkGlyph,
+  HeartOutlineFeatherGlyph,
   MapPinGlyph,
 } from '@/shared/ui/icons/featherGlyphs';
 import { ChevronGlyph } from '@/shared/ui/icons/glyphs';
+import { HeartGlyph, LandmarkGlyph } from '@/shared/ui/icons/whereGlyphs';
 
 import { fetchNearestDropoffs, fetchNearestEvents } from '../api/nearby-api';
 
@@ -83,14 +85,18 @@ function LimeChevron() {
 export function DiversionGuidanceCard({
   guidance,
   onOpen,
+  saved = false,
+  onToggleSave,
 }: {
   guidance: DiversionGuidance;
   /** Opens one of our pages. Not straight to the route: a guest's map is /guest/where. */
   onOpen: (href: string) => void;
+  saved?: boolean;
+  onToggleSave?: () => void;
 }) {
   const theme = useTheme();
   const { http, location, linking } = usePorts();
-  const { steps, elsewhere, caution, material } = guidance;
+  const { steps, elsewhere, caution, material, town } = guidance;
   const mapsPlaces = guidance.nearby ?? [];
   const [places, setPlaces] = useState<NearbyDropoff[] | null>(null);
   const [events, setEvents] = useState<NearbyEvent[] | null>(null);
@@ -155,12 +161,73 @@ export function DiversionGuidanceCard({
         marginTop: 12,
         borderRadius: 18,
         borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.06)',
-        backgroundColor: '#F7F8F4',
+        borderColor: town ? '#C8CAEC' : 'rgba(0,0,0,0.06)',
+        backgroundColor: town ? '#EEEEFC' : '#F7F8F4',
         paddingHorizontal: 16,
         paddingVertical: 14,
       }}
     >
+      {onToggleSave ? (
+        <View
+          style={{
+            marginBottom: 10,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
+        >
+          {town ? (
+            <View
+              testID="ai-guidance-town"
+              style={{
+                flexShrink: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                borderRadius: 999,
+                backgroundColor: '#ffffff',
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+              }}
+            >
+              <LandmarkGlyph color="#4B4DA8" size={12} />
+              <Text
+                numberOfLines={1}
+                style={{ flexShrink: 1, fontSize: 12, fontFamily: theme.font.semibold, color: '#4B4DA8' }}
+              >
+                From {town}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          <Pressable
+            testID="ai-guidance-save"
+            onPress={onToggleSave}
+            accessibilityRole="button"
+            accessibilityState={{ selected: saved }}
+            style={{
+              height: 26,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: town ? '#B8B8D5' : 'rgba(0,0,0,0.12)',
+              backgroundColor: '#ffffff',
+              paddingHorizontal: 10,
+            }}
+          >
+            <Text style={{ fontSize: 13, color: '#1E0D2A' }}>{saved ? 'Saved' : 'Save'}</Text>
+            {saved ? (
+              <HeartGlyph color="#AC0056" size={12} />
+            ) : (
+              <HeartOutlineFeatherGlyph color="#1E0D2A" size={12} strokeWidth={2.5} />
+            )}
+          </Pressable>
+        </View>
+      ) : null}
       {steps.length > 0 ? (
         <View>
           <Heading>How to prepare it</Heading>
@@ -173,12 +240,12 @@ export function DiversionGuidanceCard({
                     width: 20,
                     height: 20,
                     borderRadius: 10,
-                    backgroundColor: '#DCFE77',
+                    backgroundColor: town ? '#7274CF' : '#DCFE77',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Text style={{ fontSize: 11, fontFamily: theme.font.bold, color: '#1A1A2E' }}>
+                  <Text style={{ fontSize: 11, fontFamily: theme.font.bold, color: town ? '#ffffff' : '#1A1A2E' }}>
                     {i + 1}
                   </Text>
                 </View>

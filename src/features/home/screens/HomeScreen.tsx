@@ -10,15 +10,13 @@ import {
 } from '@/core/dropoff';
 import { disposeChipsOrFallback } from '@/core/materials';
 import {
-  DEVICE_BIN_TIPS_KEY,
   hasTip,
-  parseBinTips,
   toggledTips,
   townContext,
   type SavedBinTip,
 } from '@/core/town';
 import { isCoveredPosition } from '@/core/where';
-import { askDivaWith, openDivaWith } from '@/features/ai';
+import { askDivaWith, openDivaWith, useSavedItems } from '@/features/ai';
 import { friendsKeys, shareWithFriends, withdrawShare } from '@/features/friends';
 import { UndoBar } from '@/features/grocery';
 import {
@@ -33,7 +31,6 @@ import {
   homeProfileQueryKey,
   publicTownsQueryKey,
   requestHomeOtp,
-  type HomeProfile,
 } from '../api/home-api';
 import { AskDivaBox } from '../ui/AskDivaBox';
 import { DropoffSuccessModal } from '../ui/DropoffSuccessModal';
@@ -44,7 +41,7 @@ import { HomeNoticeBanner } from '../ui/HomeNoticeBanner';
 import { SafariBanner } from '../ui/SafariBanner';
 import { useQuery, useQueryClient } from '@/shared/api';
 import { readHttpErrorMessage } from '@/shared/api/errors';
-import { fetchMyTown, myTownQueryKey, saveAccountBinTips } from '@/shared/api/my-town';
+import { fetchMyTown, myTownQueryKey } from '@/shared/api/my-town';
 import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
@@ -177,25 +174,13 @@ export function HomeScreen({
     enabled: developer.on && (guest || profileQuery.isSuccess),
   });
   const binsTown = developer.on ? (binsTownQuery.data ?? null) : null;
-  const deviceTipsQuery = useQuery({
-    queryKey: ['town', 'device-bin-tips'],
-    queryFn: async () => parseBinTips(await kv.get<unknown>(DEVICE_BIN_TIPS_KEY)),
-    enabled: developer.on && guest,
-  });
-  const binTips = guest ? (deviceTipsQuery.data ?? []) : (profile?.binTips ?? []);
+  const saved = useSavedItems(!guest, developer.on);
+  const binTips = saved.tips;
 
   async function toggleBinTip(tip: SavedBinTip) {
     const next = toggledTips(binTips, tip);
     if (hasTip(next, tip)) analytics.track('town_tip_saved');
-    if (guest) {
-      queryClient.setQueryData(['town', 'device-bin-tips'], next);
-      await kv.set(DEVICE_BIN_TIPS_KEY, next).catch(() => undefined);
-      return;
-    }
-    const before = queryClient.getQueryData<HomeProfile>(homeProfileQueryKey);
-    if (before) queryClient.setQueryData<HomeProfile>(homeProfileQueryKey, { ...before, binTips: next });
-    const ok = await saveAccountBinTips(http, next).catch(() => false);
-    if (!ok && before) queryClient.setQueryData<HomeProfile>(homeProfileQueryKey, before);
+    await saved.setTips(next);
   }
   const chips = disposeChipsOrFallback(materialsQuery.data ?? []);
   const meter = impactMeter(guest ? 0 : (profile?.carbonUnits ?? 0));
