@@ -20,7 +20,7 @@ export const layout = {
   splitPadY: 14,
   errorPad: 10,
   eyeSize: 17,
-  tabBarReserve: 96,
+  tabBarReserve: 116,
   signInFooterMargin: 28,
   illustrationMarginBottom: 28,
   signupEyeSize: 18,
