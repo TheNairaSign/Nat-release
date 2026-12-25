@@ -63,8 +63,9 @@ describe('guidanceTown', () => {
     summary: '',
     steps: [],
     elsewhere: [],
+    caution: null,
     material,
-  } as DiversionGuidance);
+  });
 
   it("names the town when the answer follows one of its bin rules", () => {
     expect(guidanceTown(card('paper', 'newspaper'), 'Recycle it.', town)).toBe('Woodbridge');
