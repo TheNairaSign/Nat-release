@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Dimensions, ScrollView, View } from 'react-native';
 import type { ReactNode } from 'react';
 
 /**
@@ -89,9 +89,9 @@ export function SnapCarousel({
         <View
           key={index}
           style={{
-            // Before measurement, fall back to full width so the first paint
-            // is not a zero-width flash.
-            width: cardWidth > 0 ? cardWidth : undefined,
+            // Before measurement, an estimate from the window: left unbounded, a card
+            // laid out at its text's full width and pushed Where's filter off the card.
+            width: cardWidth > 0 ? cardWidth : Math.round(Dimensions.get('window').width * cardWidthRatio),
             ...(scaleInactive
               ? { transform: [{ scale: index === activeIndex ? 1 : 0.92 }] }
               : null),

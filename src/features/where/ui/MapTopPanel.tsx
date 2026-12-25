@@ -162,11 +162,12 @@ export function MapTopPanel({
               <>
                 <View
                   style={{
+                    width: '100%',
                     flexDirection: 'row',
                     justifyContent: 'space-between',
                   }}
                 >
-                  <View style={{ flex: 1, paddingRight: 8 }}>
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
                     {organization ? (
                       <Text
                         style={{
@@ -210,7 +211,7 @@ export function MapTopPanel({
                   <View
                     testID="where-points-actions"
                     pointerEvents={focus === 'points' ? 'auto' : 'none'}
-                    style={{ flexDirection: 'row', gap: 4, opacity: focus === 'points' ? 1 : 0 }}
+                    style={{ flexDirection: 'row', flexShrink: 0, gap: 4, opacity: focus === 'points' ? 1 : 0 }}
                   >
                     <Pressable
                       testID="where-search"
