@@ -195,6 +195,14 @@ export function isAllowanceUsedUp(
   return error instanceof AllowanceUsedUpError;
 }
 
+/**
+ * The server's words end "Top up or upgrade your tier for more, or wait until the 1st."
+ * Nothing can be bought in the app, so that sentence only says when more tokens come.
+ */
+function withoutSelling(message: string): string {
+  return message.replace(/\b(?:top up|upgrade)\b[^.]*\.?/i, 'You get more on the 1st.');
+}
+
 /** The error a response stands for when it is "tokens used up", else null. */
 export function allowanceUsedUpFrom(
   status: number,
@@ -203,7 +211,7 @@ export function allowanceUsedUpFrom(
   const b = obj(body);
   if (status !== 429 || b.code !== 'allowance_used_up') return null;
   return new AllowanceUsedUpError(
-    str(b.message, "You've used your AI tokens."),
+    withoutSelling(str(b.message, "You've used your AI tokens.")),
     isKind(b.kind) ? b.kind : 'divaQuestion',
     parseAllowance(b.data),
   );

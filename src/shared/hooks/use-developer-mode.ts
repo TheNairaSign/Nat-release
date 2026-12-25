@@ -24,27 +24,30 @@ export function resetDeveloperMode() {
 /**
  * Developer mode (Nov 25 meeting: the friends network is "experimental, developer mode
  * only"). Off until turned on from Profile; every screen sees the change at once.
+ * Store builds don't have it (`available` false), even on a phone that had turned it on.
  */
 export function useDeveloperMode() {
-  const { kv } = usePorts();
+  const { kv, flags } = usePorts();
+  const available = flags.isEnabled('developerMode');
   const on = useStore((state) => state.on);
   const set = useStore((state) => state.set);
 
   useEffect(() => {
-    if (on !== null) return;
+    if (!available || on !== null) return;
     void kv
       .get<boolean>(DEVELOPER_MODE_KEY)
       .then((value) => set(value === true))
       .catch(() => set(false));
-  }, [on, kv, set]);
+  }, [available, on, kv, set]);
 
   const setOn = useCallback(
     async (next: boolean) => {
+      if (!available) return;
       set(next);
       await kv.set(DEVELOPER_MODE_KEY, next).catch(() => undefined);
     },
-    [kv, set],
+    [available, kv, set],
   );
 
-  return { on: on === true, setOn };
+  return { available, on: available && on === true, setOn };
 }

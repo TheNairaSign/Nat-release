@@ -50,6 +50,18 @@ describe('AI tokens', () => {
     expect(allowanceUsedUpFrom(500, { code: 'allowance_used_up' })).toBeNull();
   });
 
+  it('never tells someone to buy tokens the app cannot sell', () => {
+    const said = (message: string) =>
+      allowanceUsedUpFrom(429, { code: 'allowance_used_up', kind: 'snapScan', message })?.message;
+    expect(
+      said(
+        'A snap takes 100 TK and you have 40 left. Top up or upgrade your tier for more, or wait until the 1st.',
+      ),
+    ).toBe('A snap takes 100 TK and you have 40 left. You get more on the 1st.');
+    const guest = 'A snap takes 100 TK and you have 40 left. Sign up to get tokens every month.';
+    expect(said(guest)).toBe(guest);
+  });
+
   it('reads the offer, top-ups included', () => {
     const offer = parseTokenOffer({
       tiers: [{ key: 'tier1', name: 'Tier 1', tokens: 3000, priceCents: 599, active: true }],

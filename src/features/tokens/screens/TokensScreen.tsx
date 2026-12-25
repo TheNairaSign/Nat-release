@@ -73,22 +73,25 @@ const card = {
  * AI tokens: what's left this month, what it went on, and the tiers and top-ups.
  * Web: pages/dashboard/tokens/Tokens.tsx. Buying isn't offered in the app: the stores
  * require their own payments for digital goods, so it reads "open soon" as the live web
- * does while production has no payments.
+ * does while production has no payments. With the `paidPlans` flag off (iOS) no price,
+ * tier, top-up or purchase shows at all, and none is fetched.
  */
 export function TokensScreen() {
   const theme = useTheme();
-  const { http, navigation } = usePorts();
+  const { http, navigation, flags } = usePorts();
+  const paidPlans = flags.isEnabled('paidPlans');
   const { allowance, settled } = useAllowance();
   const offer = useQuery({
     queryKey: tokenOfferQueryKey,
     queryFn: () => fetchTokenOffer(http),
+    enabled: paidPlans,
   });
   const [view, setView] = useState<'plans' | 'history'>('plans');
   // Members only (a guest has no billing); a bonus list, so its failure hides nothing else.
   const history = useQuery({
     queryKey: purchaseHistoryQueryKey,
     queryFn: () => fetchPurchaseHistory(http),
-    enabled: Boolean(allowance?.billing),
+    enabled: paidPlans && Boolean(allowance?.billing),
   });
 
   const header = (
@@ -148,9 +151,9 @@ export function TokensScreen() {
   const share = total ? Math.min(1, used / total) : 0;
   const buys = stillBuys(allowance);
   const packs = (offer.data?.topUps ?? []).filter((p) => p.active);
-  const tiers = offer.data?.tiers ?? [];
+  const tiers = paidPlans ? (offer.data?.tiers ?? []) : [];
   // Members only: a guest has no account to keep bought tokens on.
-  const showTopUps = allowance.billing !== null && packs.length > 0;
+  const showTopUps = paidPlans && allowance.billing !== null && packs.length > 0;
 
   return (
     <ChromeScreen>
@@ -224,7 +227,7 @@ export function TokensScreen() {
         </View>
         {extra > 0 ? (
           <Text style={{ marginTop: 12, fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
-            Includes {tk(extra)} TK you bought, used after the month&apos;s run out
+            Includes {tk(extra)} {paidPlans ? 'TK you bought' : 'extra TK'}, used after the month&apos;s run out
           </Text>
         ) : null}
         {buys ? (
@@ -234,7 +237,7 @@ export function TokensScreen() {
 
       {/* Web Tokens: Plans or History, a toggle right under the card rather than a
           purchase list buried at the bottom. */}
-      {allowance.billing ? (
+      {paidPlans && allowance.billing ? (
         <PlansHistoryToggle view={view} onChange={setView} />
       ) : null}
 

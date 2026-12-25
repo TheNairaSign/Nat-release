@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { QueryClientProvider } from '@/shared/adapters/react-query';
 
@@ -51,7 +52,10 @@ const ports = {
   // NatCycle's own analytics, the same events as web (Dec 10 meeting).
   analytics: createNatcycleAnalytics({ http, getGuestId, kv }),
   crash: createNoopCrashReporting(),
-  flags: createFeatureFlags(),
+  flags: createFeatureFlags({
+    paidPlans: Platform.OS !== 'ios',
+    developerMode: env.appVariant !== 'production',
+  }),
   clock: createSystemClock(),
   uuid: createUuid(),
   notifications: createExpoNotifications(),

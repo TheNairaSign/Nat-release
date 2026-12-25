@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { TokensScreen } from '@/features/tokens';
+import { createFeatureFlags } from '@/shared/config/feature-flags';
 import { renderWithProviders } from '@/test/render';
 
 const ME = {
@@ -70,6 +71,28 @@ describe('TokensScreen', () => {
     await waitFor(() => expect(screen.getByTestId('tokens-tab-history')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('tokens-tab-history'));
     await waitFor(() => expect(screen.getByText(/No purchases yet/)).toBeTruthy());
+  });
+
+  it('shows no price, plan or purchase where paid plans are off (iOS)', async () => {
+    const paths: string[] = [];
+    const client = http(ME);
+    await renderWithProviders(<TokensScreen />, {
+      ports: {
+        flags: createFeatureFlags({ paidPlans: false }),
+        http: {
+          request: async (input) => {
+            paths.push(input.path);
+            return client.request(input);
+          },
+        },
+      },
+    });
+    await waitFor(() => expect(screen.getByTestId('tokens-left')).toBeTruthy());
+    expect(screen.getByText('DiVA questions')).toBeTruthy();
+    expect(screen.getByText(/Includes 380 extra TK/)).toBeTruthy();
+    expect(screen.queryByText(/\$|open soon|bought|Top up|Tiers/i)).toBeNull();
+    expect(screen.queryByTestId('tokens-tab-history')).toBeNull();
+    expect(paths).toEqual(['/allowance/me']);
   });
 
   it('offers no top-ups to a guest', async () => {
