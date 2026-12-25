@@ -77,3 +77,11 @@ export async function suggestEdit(
   const response = await http.request({ path: '/suggested-edits', method: 'POST', body: input });
   assertOk(response.status, response.body);
 }
+
+export async function validatePlace(
+  http: HttpClient,
+  input: { targetType: PlaceTargetType; targetId: string; targetName?: string },
+): Promise<void> {
+  const response = await http.request({ path: '/suggested-edits/validate', method: 'POST', body: input });
+  assertOk(response.status, response.body);
+}
