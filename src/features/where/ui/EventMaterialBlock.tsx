@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { isPickedMaterial, pickedMaterialFirst } from '@/core/materials';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui/Text';
 
@@ -28,9 +29,16 @@ export function eventMaterialList(materials: string[]): string[] {
   return materials.map((entry) => entry.trim()).filter(Boolean);
 }
 
-export function EventMaterialBlock({ materials }: { materials: string[] }) {
+export function EventMaterialBlock({
+  materials,
+  selectedMaterial = null,
+}: {
+  materials: string[];
+  selectedMaterial?: string | null;
+}) {
   const theme = useTheme();
-  const list = eventMaterialList(materials);
+  const list = pickedMaterialFirst(eventMaterialList(materials), selectedMaterial);
+  const picked = (entry: string) => list.length > 1 && isPickedMaterial(entry, selectedMaterial);
   if (list.length === 0) return null;
 
   return (
@@ -54,21 +62,22 @@ export function EventMaterialBlock({ materials }: { materials: string[] }) {
         {list.map((entry) => (
           <View
             key={entry}
+            testID={picked(entry) ? 'where-material-picked' : undefined}
             style={{
               // web: px-3 py-1 rounded-full bg-[#D1FF52] border-[#B8E83A]/80
               paddingHorizontal: 12,
               paddingVertical: 4,
               borderRadius: theme.radius.pill,
-              backgroundColor: '#D1FF52',
+              backgroundColor: picked(entry) ? '#1A1A1A' : '#D1FF52',
               borderWidth: 1,
-              borderColor: 'rgba(184,232,58,0.8)',
+              borderColor: picked(entry) ? '#1A1A1A' : 'rgba(184,232,58,0.8)',
             }}
           >
             <Text
               style={{
                 fontSize: 12,
                 fontFamily: theme.font.semibold,
-                color: '#1A1A1A',
+                color: picked(entry) ? '#FFFFFF' : '#1A1A1A',
               }}
             >
               {formatMaterialLabel(entry)}

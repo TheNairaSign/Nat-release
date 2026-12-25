@@ -10,14 +10,16 @@ import {
   displayName,
 } from '@/core/profile';
 import {
+  deleteMyAccount,
   fetchProfileUser,
   profileUserQueryKey,
   updateProfilePhoto,
 } from '../api/profile-api';
+import { DeleteAccountSheet } from '../ui/DeleteAccountSheet';
 import { CameraGlyph } from '@/shared/ui/icons/featherGlyphs';
 import { useSession } from '@/features/auth';
 import { TokensStat, useAllowance } from '@/features/tokens';
-import { useQuery } from '@/shared/api';
+import { useQuery, useQueryClient } from '@/shared/api';
 import { DEVELOPER_MODE_TAPS, useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
@@ -64,7 +66,8 @@ function ActivityIcon({
 export function ProfileScreen() {
   const theme = useTheme();
   const { http, navigation, camera, linking } = usePorts();
-  const { persist } = useSession();
+  const { persist, forget } = useSession();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: profileUserQueryKey,
     queryFn: () => fetchProfileUser(http),
@@ -91,6 +94,17 @@ export function ProfileScreen() {
     void developer.setOn(next);
     setDeveloperNote(next ? 'Developer mode is on: Friends is under Experimental.' : 'Developer mode is off.');
   };
+  const [deleting, setDeleting] = useState(false);
+  async function onDeleteAccount(typed: string): Promise<string | null> {
+    const result = await deleteMyAccount(http, typed);
+    if (!result.ok) return result.message;
+    setDeleting(false);
+    // The remembered login and everything cached go too, not just the session.
+    await forget();
+    navigation.replace('/sign-in');
+    queryClient.clear();
+    return null;
+  }
   const [pictureReady, setPictureReady] = useState(false);
   const [gaveUpWaiting, setGaveUpWaiting] = useState(false);
   useEffect(() => {
@@ -390,28 +404,36 @@ export function ProfileScreen() {
         </View>
         <ChevronGlyph color="#fca5a5" size={14} direction="right" />
       </Pressable>
-      <Pressable
-        testID="profile-delete-account"
-        accessibilityRole="button"
-        onPress={() => navigation.navigate('/profile/delete-account')}
-        style={{ ...settingsRow(theme), marginBottom: 16 }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ ...iconWell, backgroundColor: '#fef2f2' }}>
-            <TrashGlyph color="#ef4444" size={18} />
+      {user.isAdmin ? null : (
+        <Pressable
+          testID="profile-delete-account"
+          onPress={() => setDeleting(true)}
+          style={{ ...settingsRow(theme), marginTop: -6, marginBottom: 16 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 }}>
+            <View style={{ ...iconWell, backgroundColor: '#fef2f2' }}>
+              <TrashGlyph color="#dc2626" size={18} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: theme.font.semibold, fontSize: 15, color: '#dc2626' }}>
+                Delete Account
+              </Text>
+              <Text variant="small" muted style={{ marginTop: 2 }}>
+                Remove your account for good
+              </Text>
+            </View>
           </View>
-          <Text
-            style={{
-              fontFamily: theme.font.semibold,
-              fontSize: 15,
-              color: '#ef4444',
-            }}
-          >
-            Delete Account
-          </Text>
-        </View>
-        <ChevronGlyph color="#fca5a5" size={14} direction="right" />
-      </Pressable>
+          <ChevronGlyph color="#fca5a5" size={14} direction="right" />
+        </Pressable>
+      )}
+      {deleting ? (
+        <DeleteAccountSheet
+          open
+          paying={allowance?.billing?.paying === true}
+          onClose={() => setDeleting(false)}
+          onDelete={onDeleteAccount}
+        />
+      ) : null}
       <Pressable
         testID="profile-thingsmatch"
         onPress={() => {

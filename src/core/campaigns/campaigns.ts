@@ -17,6 +17,8 @@ export type CampaignCard = {
   startDate?: string;
   status?: string;
   isIndefinite?: boolean;
+  scheduleType?: string;
+  openDates?: string[];
   locations: CampaignLocation[];
 };
 

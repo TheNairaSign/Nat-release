@@ -1,34 +1,46 @@
 import { useEffect, useState } from 'react';
 import { Dimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { buildFoodCardOpening } from '@/core/grocery';
+import { buildFoodCardOpening, type GroceryItem } from '@/core/grocery';
 import { aiHref, impactMeter, whereHref } from '@/core/home';
 import {
   DROPOFF_SUCCESS_KEY,
   type DropoffSuccessPayload,
 } from '@/core/dropoff';
 import { disposeChipsOrFallback } from '@/core/materials';
+import {
+  hasTip,
+  toggledTips,
+  townContext,
+  type SavedBinTip,
+} from '@/core/town';
 import { isCoveredPosition } from '@/core/where';
-import { openDivaWith } from '@/features/ai';
+import { askDivaWith, openDivaWith, useSavedItems } from '@/features/ai';
+import { friendsKeys, shareWithFriends, withdrawShare } from '@/features/friends';
+import { UndoBar } from '@/features/grocery';
 import {
   fetchActiveGroceries,
   fetchDisposeChips,
+  fetchEventsThisWeek,
   fetchHomeProfile,
-  fetchPublicTowns,
+  homeEventsQueryKey,
   homeGroceriesQueryKey,
   homeMaterialsQueryKey,
   homeProfileQueryKey,
-  publicTownsQueryKey,
   requestHomeOtp,
 } from '../api/home-api';
 import { AskDivaBox } from '../ui/AskDivaBox';
 import { DropoffSuccessModal } from '../ui/DropoffSuccessModal';
+import { HomeAppsPanel } from '../ui/HomeAppsPanel';
 import { HomeActionCards } from '../ui/HomeActionCards';
 import { HomeMeter } from '../ui/HomeMeter';
 import { HomeNoticeBanner } from '../ui/HomeNoticeBanner';
 import { SafariBanner } from '../ui/SafariBanner';
-import { WasteAppsRow } from '../ui/WasteAppsRow';
-import { useQuery } from '@/shared/api';
+import { useQuery, useQueryClient } from '@/shared/api';
+import { readHttpErrorMessage } from '@/shared/api/errors';
+import { fetchMyTown, myTownQueryKey } from '@/shared/api/my-town';
+import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, Text } from '@/shared/ui';
@@ -53,7 +65,40 @@ export function HomeScreen({
   onRequireSignIn?: () => void;
 }) {
   const theme = useTheme();
-  const { http, navigation, kv, location, linking } = usePorts();
+  const { http, navigation, kv, location, linking, analytics } = usePorts();
+  const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
+  const [shared, setShared] = useState<{ ids: string[]; message: string } | null>(null);
+  const [shareProblem, setShareProblem] = useState<string | null>(null);
+
+  async function shareGroceries(items: GroceryItem[]) {
+    setShareProblem(null);
+    try {
+      const shares = await Promise.all(items.map((item) => shareWithFriends(http, { groceryItemId: item._id })));
+      const ids = shares.flatMap((share) => (share ? [share.id] : []));
+      setShared({
+        ids,
+        message:
+          items.length === 1 ? `${items[0]!.name} shared with your friends` : `${items.length} items shared with your friends`,
+      });
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      setShareProblem(readHttpErrorMessage(error, 'Could not share it'));
+    }
+  }
+
+  async function unshare() {
+    const last = shared;
+    setShared(null);
+    if (!last) return;
+    try {
+      await Promise.all(last.ids.map((id) => withdrawShare(http, id)));
+      void queryClient.invalidateQueries({ queryKey: friendsKeys.mine });
+    } catch (error) {
+      setShareProblem(readHttpErrorMessage(error, 'Could not stop sharing it'));
+    }
+  }
+  const developer = useDeveloperMode();
   const [selected, setSelected] = useState<string | null>(null);
   const [otpError, setOtpError] = useState('');
   const [success, setSuccess] = useState<DropoffSuccessPayload | null>(null);
@@ -107,15 +152,28 @@ export function HomeScreen({
     },
   });
 
+  const eventsQuery = useQuery({
+    queryKey: homeEventsQueryKey,
+    queryFn: async () => fetchEventsThisWeek(http, await location.getCurrentPosition().catch(() => null)),
+  });
+
   const profile = profileQuery.data;
   // The town they subscribed to on its map link, by name (Dec 10 meeting).
   const townId = guest ? null : (profile?.townId ?? null);
-  const townsQuery = useQuery({
-    queryKey: publicTownsQueryKey,
-    queryFn: () => fetchPublicTowns(http),
-    enabled: Boolean(townId),
+  const binsTownQuery = useQuery({
+    queryKey: myTownQueryKey(townId),
+    queryFn: () => fetchMyTown(http, townId, () => location.getCurrentPosition()),
+    enabled: guest || profileQuery.isSuccess,
   });
-  const myTown = townId ? (townsQuery.data ?? []).find((t) => t.id === townId) ?? null : null;
+  const binsTown = binsTownQuery.data ?? null;
+  const saved = useSavedItems(!guest);
+  const binTips = saved.tips;
+
+  async function toggleBinTip(tip: SavedBinTip) {
+    const next = toggledTips(binTips, tip);
+    if (hasTip(next, tip)) analytics.track('town_tip_saved');
+    await saved.setTips(next);
+  }
   const chips = disposeChipsOrFallback(materialsQuery.data ?? []);
   const meter = impactMeter(guest ? 0 : (profile?.carbonUnits ?? 0));
   const groceries = guest ? [] : (groceriesQuery.data ?? null);
@@ -156,7 +214,7 @@ export function HomeScreen({
     navigation.navigate('/verify-email');
   }
 
-  return (
+  const screen = (
     <ChromeScreen>
       <SafariBanner />
       <HomeMeter
@@ -177,21 +235,34 @@ export function HomeScreen({
         // Guests have a few free questions in the chat before it asks them to sign up.
         onAskHowTo={(question) => navigation.navigate(guest ? `/guest${aiHref(question)}` : aiHref(question))}
         onFindWhere={(material) => navigation.navigate(whereHref(guest, material))}
+        onShareGroceries={developer.on && !guest ? (items) => void shareGroceries(items) : undefined}
         onAskAboutGroceries={(items) => {
           // DiVA opens with the choices for the picked food.
           openDivaWith(buildFoodCardOpening(items));
           navigation.navigate('/ai');
         }}
-        onNavigate={(href) => navigation.navigate(href)}
-        town={myTown}
-        // Where narrowed to the town's own places and events.
-        onOpenTown={(town) => navigation.navigate(`/where?organization=${encodeURIComponent(town.name)}`)}
+        binsTown={binsTown}
+        binTips={binTips}
+        onToggleBinTip={(tip) => void toggleBinTip(tip)}
+        onAskTown={(town, question) => {
+          analytics.track('town_ask');
+          askDivaWith(question, townContext(town));
+          navigation.navigate(guest ? '/guest/ai' : '/ai');
+        }}
+        onSnapTown={() => {
+          analytics.track('town_snap');
+          navigation.navigate(guest ? '/guest/town-bins' : '/town-bins');
+        }}
+        onOpenTownBin={(town, binId) => analytics.track('town_bin_open', { binId, townId: town.id })}
         // Guests can scan too; the scanner asks them to sign up afterwards.
         onStartScanning={() => navigation.navigate(guest ? '/guest/ai/grocery' : '/ai/grocery')}
       />
-      <WasteAppsRow
+      <HomeAppsPanel
         groceries={groceries}
-        // The list if there is one, else a scan (web groceryEntryPath).
+        eventsThisWeek={eventsQuery.data ?? 0}
+        showSnapDivert={developer.on}
+        showSocial={developer.on}
+        onTile={(tile) => analytics.track('home_tile', { tile })}
         onGrocery={() =>
           guest
             ? navigation.navigate('/guest/ai/grocery')
@@ -200,15 +271,18 @@ export function HomeScreen({
               : navigation.navigate('/ai/grocery')
         }
         onSnapDivert={() => navigation.navigate(guest ? '/guest/snapdivert' : '/snapdivert')}
+        onEvents={() => navigation.navigate(guest ? '/guest/where?focus=events' : '/campaigns')}
+        onSocial={() => lockOrGo('/friends')}
         onWhere={() => navigation.navigate(guest ? '/guest/where' : '/where')}
-        onEvents={() => lockOrGo('/campaigns')}
-      />
-      <AskDivaBox
-        onAsk={(question) => {
-          const href = aiHref(question || undefined);
-          navigation.navigate(guest ? `/guest${href}` : href);
-        }}
-      />
+      >
+        <AskDivaBox
+          inPanel
+          onAsk={(question) => {
+            const href = aiHref(question || undefined);
+            navigation.navigate(guest ? `/guest${href}` : href);
+          }}
+        />
+      </HomeAppsPanel>
       {!guest && profile?.ready && !profile.isEmailVerified ? (
         <HomeNoticeBanner
           title="Verify your email"
@@ -232,7 +306,26 @@ export function HomeScreen({
           onPress={() => navigation.navigate('/profile/update-profile')}
         />
       ) : null}
+      {shareProblem ? (
+        <Text variant="small" style={{ color: theme.color.danger, marginTop: 8 }}>
+          {shareProblem}
+        </Text>
+      ) : null}
       <DropoffSuccessModal payload={success} onClose={() => setSuccess(null)} />
     </ChromeScreen>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      {screen}
+      {shared ? (
+        <UndoBar
+          bottom={theme.layout.tabBarReserve + insets.bottom}
+          message={shared.message}
+          onUndo={() => void unshare()}
+          onDismiss={() => setShared(null)}
+          action={{ label: 'See Friends', onPress: () => navigation.navigate('/friends') }}
+        />
+      ) : null}
+    </View>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { markerRadius, type MarkerSpec } from '@/core/where';
@@ -32,6 +33,7 @@ export function markerShadow(
 }
 
 export function MapMarkerPin({ spec }: { spec: MarkerSpec }) {
+  const [brokenIcon, setBrokenIcon] = useState<string | null>(null);
   // Events have their own pin (Bamidele's design), drawn the same way as on the map layer.
   if (spec.event) return <PinArtwork spec={spec} />;
   const { color, shape, width, height, opacity, showRing, secondary } = spec;
@@ -81,12 +83,13 @@ export function MapMarkerPin({ spec }: { spec: MarkerSpec }) {
           boxShadow: markerShadow(color.glowRgb, showRing, opacity < 1),
         }}
       >
-        {spec.iconUrl ? (
+        {spec.iconUrl && brokenIcon !== spec.iconUrl ? (
           // URS's own icon is black artwork; web turns it white with a CSS filter,
           // native does the same with tintColor.
           <Image
             testID="where-pin-urs-icon"
             source={{ uri: spec.iconUrl }}
+            onError={() => setBrokenIcon(spec.iconUrl)}
             style={{
               width: spec.glyphSize,
               height: spec.glyphSize,

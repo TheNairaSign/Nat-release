@@ -17,11 +17,12 @@ import {
   groupToolsIntoActions,
   type AiAction,
   type AiMessage,
+  type DiversionGuidance,
 } from '@/core/ai';
 import { useTheme } from '@/shared/theme';
 import { Text } from '@/shared/ui';
 import { ChevronGlyph } from '@/shared/ui/icons/glyphs';
-import { MoreVerticalGlyph } from '@/shared/ui/icons/featherGlyphs';
+import { HeartOutlineFeatherGlyph, MoreVerticalGlyph } from '@/shared/ui/icons/featherGlyphs';
 import { PaperPlaneGlyph } from '@/shared/ui/icons/materialGlyphs';
 import { ThingsMatchGlyph } from '@/shared/ui/icons/thingsMatchGlyph';
 
@@ -50,6 +51,10 @@ export function AiChatPanel({
   onTokens,
   onLocated,
   composerNote,
+  isSaved,
+  onToggleSave,
+  savedCount = 0,
+  onOpenSaved,
 }: {
   firstName?: string;
   messages: AiMessage[];
@@ -75,6 +80,10 @@ export function AiChatPanel({
   ) => void;
   /** Web puts a back chevron left of the logo in the chat header. */
   onBack?: () => void;
+  isSaved?: (guidance: DiversionGuidance) => boolean;
+  onToggleSave?: (guidance: DiversionGuidance) => void;
+  savedCount?: number;
+  onOpenSaved?: () => void;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -185,6 +194,39 @@ export function AiChatPanel({
             {pending ? 'Typing…' : 'Your Diversion assistant'}
           </Text>
         </View>
+
+        {onOpenSaved ? (
+          <Pressable
+            testID="ai-saved"
+            onPress={onOpenSaved}
+            hitSlop={8}
+            accessibilityLabel="Saved"
+            style={{ padding: 8 }}
+          >
+            <HeartOutlineFeatherGlyph color="#64748b" size={18} />
+            {savedCount > 0 ? (
+              <View
+                testID="ai-saved-count"
+                style={{
+                  position: 'absolute',
+                  right: -2,
+                  top: -2,
+                  height: 16,
+                  minWidth: 16,
+                  borderRadius: 8,
+                  backgroundColor: '#AC0056',
+                  paddingHorizontal: 4,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 10, lineHeight: 12, fontFamily: theme.font.bold, color: '#ffffff' }}>
+                  {savedCount > 99 ? '99+' : savedCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        ) : null}
 
         <Pressable
           testID="ai-clear"
@@ -352,7 +394,18 @@ export function AiChatPanel({
                     </Text>
                   ) : null}
                   {message.guidance ? (
-                    <DiversionGuidanceCard guidance={message.guidance} onOpen={onOpen} />
+                    <DiversionGuidanceCard
+                      guidance={message.guidance}
+                      onOpen={onOpen}
+                      saved={isSaved?.(message.guidance) ?? false}
+                      onToggleSave={
+                        onToggleSave
+                          ? () => {
+                              if (message.guidance) onToggleSave(message.guidance);
+                            }
+                          : undefined
+                      }
+                    />
                   ) : null}
                   {message.recipe ? (
                     <RecipeCard

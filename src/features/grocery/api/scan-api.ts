@@ -27,10 +27,15 @@ function parseSession(body: unknown): ScanSession {
 }
 
 /** Members' scans are kept; a guest's scan works but nothing is saved. Throws used-up. */
-export async function createScanSession(http: HttpClient, guest: boolean): Promise<ScanSession> {
+export async function createScanSession(
+  http: HttpClient,
+  guest: boolean,
+  continueToken?: string,
+): Promise<ScanSession> {
   const response = await http.request({
     path: guest ? '/grocery/guest-scan-session' : '/grocery/scan-session',
     method: 'POST',
+    ...(guest && continueToken ? { body: { continueToken } } : {}),
   });
   assertOk(response.status, response.body);
   return parseSession(response.body);
@@ -91,6 +96,8 @@ export const scanApi = {
   ) => ml(http, s, `/v1/carts/${id}/items/${tag}`, 'PATCH', changes),
   removeItem: (http: HttpClient, s: ScanSession, id: string, tag: number) =>
     ml(http, s, `/v1/carts/${id}/items/${tag}`, 'DELETE'),
+  addItemAt: (http: HttpClient, s: ScanSession, id: string, point: { x: number; y: number }) =>
+    ml(http, s, `/v1/carts/${id}/items`, 'POST', point),
   /** Combine every item sharing this one's name, so one date covers the lot. */
   merge: (http: HttpClient, s: ScanSession, id: string, tag: number) =>
     ml(http, s, `/v1/carts/${id}/items/${tag}/merge`, 'POST'),

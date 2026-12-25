@@ -185,3 +185,28 @@ export function parseSnapItem(raw: unknown): SnapItem | null {
     createdAt: String(r.createdAt ?? ''),
   };
 }
+
+export type TapCrop = { url: string; left: number; top: number; size: number };
+
+export function tapCrop(imageUrl: string, point: { x: number; y: number }, size = 0.4): TapCrop | null {
+  const left = Math.min(Math.max(point.x - size / 2, 0), 1 - size);
+  const top = Math.min(Math.max(point.y - size / 2, 0), 1 - size);
+  const crop = `c_crop,w_${size},h_${size},x_${left.toFixed(4)},y_${top.toFixed(4)}`;
+  const url = imageUrl.replace('/image/upload/', `/image/upload/${crop}/`);
+  return url === imageUrl ? null : { url, left, top, size };
+}
+
+export function nearestInCrop(found: IdentifiedItem[], crop: TapCrop): IdentifiedItem | null {
+  if (found.length === 0) return null;
+  const centre = (b: IdentifiedItem['box']) => Math.hypot((b.x_min + b.x_max) / 2 - 0.5, (b.y_min + b.y_max) / 2 - 0.5);
+  const nearest = [...found].sort((a, b) => centre(a.box) - centre(b.box))[0]!;
+  return {
+    ...nearest,
+    box: {
+      x_min: crop.left + nearest.box.x_min * crop.size,
+      y_min: crop.top + nearest.box.y_min * crop.size,
+      x_max: crop.left + nearest.box.x_max * crop.size,
+      y_max: crop.top + nearest.box.y_max * crop.size,
+    },
+  };
+}

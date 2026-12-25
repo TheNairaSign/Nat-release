@@ -57,6 +57,16 @@ function toCard(raw: Record<string, unknown>): CampaignCard | null {
     startDate: typeof raw.startDate === 'string' ? raw.startDate : undefined,
     status: typeof raw.status === 'string' ? raw.status : undefined,
     isIndefinite: raw.isIndefinite === true,
+    scheduleType: typeof raw.scheduleType === 'string' ? raw.scheduleType : undefined,
+    openDates: Array.isArray(raw.openDates)
+      ? raw.openDates.flatMap((d: unknown) =>
+          typeof d === 'string'
+            ? [d]
+            : d && typeof (d as { date?: unknown }).date === 'string'
+              ? [(d as { date: string }).date]
+              : [],
+        )
+      : undefined,
     locations,
   };
 }

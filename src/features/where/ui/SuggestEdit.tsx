@@ -6,7 +6,7 @@ import { useTheme } from '@/shared/theme';
 import { Input, Text } from '@/shared/ui';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 
-import { suggestEdit, type PlaceTargetType } from '../api/saved-api';
+import { suggestEdit, validatePlace, type PlaceTargetType } from '../api/saved-api';
 
 /**
  * Web's SuggestEditButton: a quiet link under a WHERE card that opens a short form —
@@ -31,15 +31,30 @@ export function SuggestEditLink({
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<'edit' | 'validated' | null>(null);
   const [failed, setFailed] = useState(false);
+  const [validating, setValidating] = useState(false);
+  const isEvent = targetType === 'campaign';
 
   const close = () => {
     setOpen(false);
     setMessage('');
-    setSent(false);
+    setSent(null);
     setFailed(false);
   };
+
+  async function validate() {
+    setValidating(true);
+    setFailed(false);
+    try {
+      await validatePlace(http, { targetType, targetId, targetName });
+      setSent('validated');
+    } catch {
+      setFailed(true);
+    } finally {
+      setValidating(false);
+    }
+  }
 
   async function send() {
     const text = message.trim();
@@ -48,7 +63,7 @@ export function SuggestEditLink({
     setFailed(false);
     try {
       await suggestEdit(http, { targetType, targetId, targetName, message: text });
-      setSent(true);
+      setSent('edit');
     } catch {
       setFailed(true);
     } finally {
@@ -66,7 +81,7 @@ export function SuggestEditLink({
         style={{ alignSelf: 'center', paddingVertical: 4 }}
       >
         <Text style={{ fontSize: 12, fontFamily: theme.font.medium, color: '#94a3b8', textDecorationLine: 'underline' }}>
-          Suggest an edit
+          Validate or Suggest an edit
         </Text>
       </Pressable>
 
@@ -74,10 +89,12 @@ export function SuggestEditLink({
         {sent ? (
           <View style={{ alignItems: 'center', paddingVertical: 8 }}>
             <Text style={{ fontSize: 18, fontFamily: theme.font.bold, color: '#111827' }}>
-              Thanks for the heads up
+              {sent === 'validated' ? 'Thanks for checking' : 'Thanks for the heads up'}
             </Text>
             <Text style={{ marginTop: 6, fontSize: 14, color: '#6b7280', textAlign: 'center' }}>
-              An admin will take a look{targetName ? ` at ${targetName}` : ''}.
+              {sent === 'validated'
+                ? `You've confirmed ${targetName || (isEvent ? 'this event' : 'this location')} is real. That helps everyone nearby.`
+                : `An admin will take a look${targetName ? ` at ${targetName}` : ''}.`}
             </Text>
             <Pressable
               testID="where-suggest-edit-done"
@@ -124,6 +141,24 @@ export function SuggestEditLink({
             >
               <Text style={{ fontSize: 15, fontFamily: theme.font.bold, color: '#ffffff' }}>
                 {sending ? 'Sending…' : 'Send'}
+              </Text>
+            </Pressable>
+            <Pressable
+              testID="where-validate-location"
+              disabled={validating || sending}
+              onPress={() => void validate()}
+              style={{
+                marginTop: 12,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: '#204C27',
+                paddingVertical: 12,
+                alignItems: 'center',
+                opacity: validating || sending ? 0.5 : 1,
+              }}
+            >
+              <Text style={{ fontSize: 14, fontFamily: theme.font.semibold, color: '#204C27' }}>
+                {validating ? 'Sending…' : isEvent ? 'Yes, this event is happening' : 'Yes, this location exists'}
               </Text>
             </Pressable>
           </View>

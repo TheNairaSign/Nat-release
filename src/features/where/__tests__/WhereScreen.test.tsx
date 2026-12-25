@@ -175,6 +175,26 @@ describe('WhereScreen', () => {
     );
   });
 
+  it('confirms the open place is real', async () => {
+    const onCall = jest.fn();
+    await renderWithProviders(<WhereScreen />, {
+      ports: { http: httpForWhere(undefined, onCall), location: locationPort },
+    });
+    await waitFor(() => expect(screen.getByTestId('where-place-center-1')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('where-place-center-1'));
+    expect(screen.getByText('Validate or Suggest an edit')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('where-suggest-edit'));
+    await fireEvent.press(screen.getByTestId('where-validate-location'));
+    await waitFor(() => expect(screen.getByText('Thanks for checking')).toBeTruthy());
+    expect(onCall).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: '/suggested-edits/validate',
+        method: 'POST',
+        body: expect.objectContaining({ targetType: 'location', targetId: 'center-1' }),
+      }),
+    );
+  });
+
   it('has a locate button that finds the person again', async () => {
     const getCurrentPosition = jest.fn(async () => origin);
     await renderWithProviders(<WhereScreen />, {

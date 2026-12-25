@@ -7,7 +7,7 @@ import {
   useHydrateSession,
   useSession,
 } from '@/features/auth';
-import { useRegisterPushToken } from '@/features/notifications';
+import { useOpenFromPush, useRegisterPushToken } from '@/features/notifications';
 import { useProfilePhoto } from '@/features/profile';
 import { ShellScaffold } from '@/features/shell';
 import { Screen, Text } from '@/shared/ui';
@@ -19,6 +19,7 @@ export default function AppGate() {
   const [guestModal, setGuestModal] = useState(false);
   const signedIn = Boolean(hydrated && isAuthenticated(session));
   useRegisterPushToken(signedIn);
+  useOpenFromPush(signedIn);
   const photoUrl = useProfilePhoto(signedIn);
 
   if (!hydrated) {

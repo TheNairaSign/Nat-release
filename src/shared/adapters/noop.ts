@@ -44,6 +44,7 @@ export function createNoopNotifications(): Notifications {
     getPermissionStatus: async () => 'undetermined',
     getDevicePushToken: async () => null,
     setBadgeCount: async () => {},
+    onOpened: () => () => {},
   };
 }
 

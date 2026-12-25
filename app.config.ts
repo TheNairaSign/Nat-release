@@ -44,7 +44,7 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
   return {
     name: current.name,
     slug: 'natcycle-reactnative-mobile',
-    owner: 'sundayprincedevs-team',
+    owner: 'nat.cycle',
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',

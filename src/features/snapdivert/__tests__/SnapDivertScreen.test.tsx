@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { SnapDivertHistoryScreen, SnapDivertScreen } from '@/features/snapdivert';
+import { addSnapItem } from '../api/snapdivert-api';
 import { renderWithProviders } from '@/test/render';
 
 // A jest.mock factory can't use the file's imports, so it requires its own.
@@ -61,6 +62,34 @@ describe('SnapDivert', () => {
     await fireEvent.press(screen.getByTestId('snap-condition-1-repair'));
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PATCH' && (c.body as { condition?: string }).condition === 'repair')).toBe(true),
+    );
+  });
+
+  it('says a number can be tapped off and a missed item tapped on', async () => {
+    const { port } = http();
+    await renderWithProviders(<SnapDivertScreen />, { ports: { http: port } });
+    await waitFor(() => expect(screen.getByTestId('snap-shutter')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('snap-shutter'));
+    await waitFor(() => expect(screen.getByTestId('snap-item-1')).toBeTruthy());
+    expect(screen.getByText('Tap a number to remove it, or tap something we missed')).toBeTruthy();
+    expect(screen.getByTestId('tagged-photo-area').props.accessibilityState?.disabled).not.toBe(true);
+  });
+
+  it('adds a tapped item to the saved snap', async () => {
+    const { port, calls } = http();
+    const added = { ...KEPT[0], _id: 's3', tag: 3, name: 'mug' };
+    const request = async (call: Call) => {
+      if (call.path === '/snapdivert/snaps/p1/items') {
+        calls.push(call);
+        return { status: 200, body: { data: added } };
+      }
+      return port.request(call);
+    };
+    const found = { tag: 1, label: 'mug', label_confidence: 0.9, material: 'ceramic', box: { x_min: 0.2, y_min: 0.2, x_max: 0.3, y_max: 0.3 } };
+    const item = await addSnapItem({ request } as never, 'p1', found);
+    expect(item.name).toBe('mug');
+    expect(calls[0]).toEqual(
+      expect.objectContaining({ method: 'POST', body: { box: found.box, label: 'mug', material: 'ceramic' } }),
     );
   });
 

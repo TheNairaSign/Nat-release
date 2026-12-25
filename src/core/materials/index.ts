@@ -15,6 +15,8 @@ export {
   expandMaterialTerms,
   fieldMatchesMaterial,
   findMatchingMaterial,
+  isPickedMaterial,
+  pickedMaterialFirst,
   isMaterialTypeMatch,
   locationAcceptsCanonical,
   materialNameKey,

@@ -6,7 +6,6 @@ export {
   isAiPath,
   isTabLocked,
   isGroceryAppPath,
-  isWasteAppsPath,
   isWherePath,
   tabById,
   tabIdFromPath,

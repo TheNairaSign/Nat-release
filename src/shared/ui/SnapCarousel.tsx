@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Dimensions, ScrollView, View } from 'react-native';
 import type { ReactNode } from 'react';
 
 /**
@@ -57,9 +57,16 @@ export function SnapCarousel({
     scrollRef.current?.scrollTo({ x: activeIndex * interval, animated: true });
   }, [activeIndex, interval]);
 
+  const settle = (x: number) => {
+    if (interval <= 0) return;
+    const next = Math.min(children.length - 1, Math.max(0, Math.round(x / interval)));
+    if (next !== activeIndex) onActiveIndexChange(next);
+  };
+
   return (
     <ScrollView
       ref={scrollRef}
+      testID="snap-carousel"
       horizontal
       scrollEnabled={scrollEnabled}
       showsHorizontalScrollIndicator={false}
@@ -73,19 +80,18 @@ export function SnapCarousel({
         // Trailing room so the final card can still snap flush.
         paddingRight: padRight ?? padLeft,
       }}
-      onMomentumScrollEnd={(event) => {
-        if (interval <= 0) return;
-        const next = Math.round(event.nativeEvent.contentOffset.x / interval);
-        if (next !== activeIndex) onActiveIndexChange(next);
+      onScrollEndDrag={(event) => {
+        if (Math.abs(event.nativeEvent.velocity?.x ?? 0) < 0.05) settle(event.nativeEvent.contentOffset.x);
       }}
+      onMomentumScrollEnd={(event) => settle(event.nativeEvent.contentOffset.x)}
     >
       {children.map((child, index) => (
         <View
           key={index}
           style={{
-            // Before measurement, fall back to full width so the first paint
-            // is not a zero-width flash.
-            width: cardWidth > 0 ? cardWidth : undefined,
+            // Before measurement, an estimate from the window: left unbounded, a card
+            // laid out at its text's full width and pushed Where's filter off the card.
+            width: cardWidth > 0 ? cardWidth : Math.round(Dimensions.get('window').width * cardWidthRatio),
             ...(scaleInactive
               ? { transform: [{ scale: index === activeIndex ? 1 : 0.92 }] }
               : null),

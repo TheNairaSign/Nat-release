@@ -10,3 +10,4 @@ export {
   type GreetingPeriod,
   type ImpactMeter,
 } from './impact';
+export { NEARBY_EVENTS_M, happensThisWeek } from './events';

@@ -106,3 +106,15 @@ export async function removeSnapItem(http: HttpClient, id: string): Promise<void
   const response = await http.request({ path: `/snapdivert/items/${encodeURIComponent(id)}`, method: 'DELETE' });
   assertOk(response.status, response.body);
 }
+
+export async function addSnapItem(http: HttpClient, snapId: string, found: IdentifiedItem): Promise<SnapItem> {
+  const response = await http.request({
+    path: `/snapdivert/snaps/${encodeURIComponent(snapId)}/items`,
+    method: 'POST',
+    body: { box: found.box, label: found.label, material: found.material },
+  });
+  assertOk(response.status, response.body);
+  const item = parseSnapItem(unwrapDataObject(response.body));
+  if (!item) throw new Error("Couldn't add that. Try again.");
+  return item;
+}

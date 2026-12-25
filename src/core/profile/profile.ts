@@ -62,3 +62,16 @@ export const IMPACT_MEASUREMENTS = [
   { id: 'water', label: 'Water Footprint' },
   { id: 'birds', label: 'Birds Saved' },
 ] as const;
+
+export const DELETE_ACCOUNT_WORD = 'DELETE';
+
+export const DELETE_ACCOUNT_GONE = [
+  'Your profile, sign-in and saved places',
+  'Your grocery list, scans and DiVA chats',
+  'Your friends, shares and messages',
+  'Your curbside posts and event sign-ups',
+] as const;
+
+export function isDeleteConfirmed(typed: string): boolean {
+  return typed.trim().toUpperCase() === DELETE_ACCOUNT_WORD;
+}

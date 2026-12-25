@@ -1,5 +1,15 @@
 export {
-  formatNotificationDate,
+  NOTIFICATION_CATEGORY,
+  categoryOf,
+  groupNotifications,
+  notificationAgo,
+  notificationCounts,
+  notificationFilters,
+  notificationRoute,
+  parseCategory,
+  pushRoute,
   unreadCount,
   type AppNotification,
+  type NotificationCategory,
+  type NotificationFilter,
 } from './notifications';

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -12,16 +12,26 @@ import {
 import {
   AI_CAPABILITIES,
   aiLandingTitle,
+  divaCardKey,
   GUEST_FREE_QUESTIONS,
   GUEST_QUESTIONS_KEY,
   guestQuestionsLeft,
+  guidanceTown,
+  hasCard,
   needsLocation,
+  PENDING_DIVA_KEY,
+  pendingDivaQuestion,
   resolveActionTarget,
+  toggledCards,
+  toPendingDivaQuestion,
+  toSavedCard,
   type AiMessage,
+  type DiversionGuidance,
   type ParsedAiReply,
 } from '@/core/ai';
 import { isAllowanceUsedUp } from '@/core/allowance';
 import { isAuthenticated } from '@/core/session';
+import { townContext } from '@/core/town';
 import {
   askAi,
   clearChatHistory,
@@ -32,10 +42,13 @@ import {
   aiSuggestionsQueryKey,
 } from '../api/ai-api';
 import { takeChatSection, takeDivaAsk, takeDivaOpening } from '../opening';
+import { useSavedItems } from '../hooks/use-saved-items';
 import { AiChatPanel } from '../ui/AiChatPanel';
+import { SavedSheet } from '../ui/SavedSheet';
 import { GuestSignInModal, useSession } from '@/features/auth';
 import { allowanceQueryKey } from '@/features/tokens';
 import { useQuery, useQueryClient } from '@/shared/api';
+import { fetchMyTown, myTownQueryKey } from '@/shared/api/my-town';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, KeyboardAvoider, Text } from '@/shared/ui';
@@ -60,6 +73,18 @@ const CONNECTION_TROUBLE =
 type Reply = ParsedAiReply & { outOfTokens?: boolean; failed?: boolean };
 
 /** A reply as a chat message, with everything it carries (web AiChat.tsx sendMessage). */
+function withTown(reply: ParsedAiReply, context: Record<string, unknown> | undefined): ParsedAiReply {
+  if (!reply.guidance) return reply;
+  const town = guidanceTown(reply.guidance, reply.text, context);
+  return town ? { ...reply, guidance: { ...reply.guidance, town } } : reply;
+}
+
+function townIdOf(data: Record<string, unknown>): string | null {
+  if (typeof data.municipalTownId === 'string' && data.municipalTownId) return data.municipalTownId;
+  const sub = data.municipalSubscription as { townId?: unknown } | undefined;
+  return typeof sub?.townId === 'string' && sub.townId ? sub.townId : null;
+}
+
 function assistantFrom(id: string, reply: ParsedAiReply): AiMessage {
   return {
     id,
@@ -124,6 +149,9 @@ export function AiScreen({
     else setSignupPrompt('Sign up to do that with NatCycle, and keep asking DiVA.');
   }
   /** Counts one more guest question; false (and the sign-up prompt) once they're used. */
+  function keepForAfterSignIn(question: string, context?: Record<string, unknown>) {
+    void kv.set(PENDING_DIVA_KEY, toPendingDivaQuestion(question, context)).catch(() => undefined);
+  }
   async function takeGuestQuestion(): Promise<boolean> {
     if (signedIn) return true;
     const asked = Number(await kv.get<number>(GUEST_QUESTIONS_KEY).catch(() => 0)) || 0;
@@ -174,6 +202,7 @@ export function AiScreen({
         return {
           firstName: undefined as string | undefined,
           city: undefined as string | undefined,
+          townId: null as string | null,
         };
       }
       const raw = response.body as Record<string, unknown>;
@@ -185,9 +214,26 @@ export function AiScreen({
         firstName:
           typeof data.firstName === 'string' ? data.firstName : undefined,
         city: typeof data.city === 'string' && data.city ? data.city : undefined,
+        townId: townIdOf(data),
       };
     },
   });
+  const townId = signedIn ? (profileQuery.data?.townId ?? null) : null;
+  const myTownQuery = useQuery({
+    queryKey: myTownQueryKey(townId),
+    queryFn: () => fetchMyTown(http, townId, () => location.getCurrentPosition()),
+    enabled: !signedIn || profileQuery.isSuccess,
+  });
+  const myTown = myTownQuery.data ?? null;
+  const saved = useSavedItems(signedIn);
+  const [savedOpen, setSavedOpen] = useState(false);
+  function toggleSave(guidance: DiversionGuidance) {
+    const card = toSavedCard(guidance);
+    if (!hasCard(saved.cards, card.key)) {
+      analytics.track('diva_card_saved', { source: guidance.town ? 'municipal' : 'diva' });
+    }
+    void saved.setCards(toggledCards(saved.cards, card));
+  }
   const suggestionsQuery = useQuery({
     queryKey: aiSuggestionsQueryKey,
     queryFn: () => fetchAiPageSuggestions(http),
@@ -203,6 +249,7 @@ export function AiScreen({
     queryFn: async (): Promise<Reply> => {
       const question = initialQuestion ?? '';
       if (!(await takeGuestQuestion())) {
+        keepForAfterSignIn(question, initialContext);
         return {
           text: `That's your ${GUEST_FREE_QUESTIONS} free questions. Sign up to keep asking DiVA, free.`,
           tools: [],
@@ -240,14 +287,14 @@ export function AiScreen({
       ];
       if (seedQuery.data) {
         seeded.push({
-          ...assistantFrom('seed-assistant', seedQuery.data),
+          ...assistantFrom('seed-assistant', withTown(seedQuery.data, initialContext)),
           ...(seedQuery.data.outOfTokens ? { outOfTokens: true } : {}),
         });
       }
       return seeded;
     }
     return historyQuery.data ?? [];
-  }, [localMessages, initialQuestion, seedQuery.data, historyQuery.data]);
+  }, [localMessages, initialQuestion, initialContext, seedQuery.data, historyQuery.data]);
 
   const waiting =
     pending ||
@@ -276,7 +323,10 @@ export function AiScreen({
   ) {
     const trimmed = question.trim();
     if (!trimmed || waiting) return;
-    if (!(await takeGuestQuestion())) return;
+    if (!(await takeGuestQuestion())) {
+      keepForAfterSignIn(trimmed, context);
+      return;
+    }
     setChatOpen(true);
     setDraft('');
     // Counted, not the words: Admin → Data shows how many questions, by whom.
@@ -287,10 +337,20 @@ export function AiScreen({
       text: trimmed,
       timestamp: new Date().toISOString(),
     };
+    const historyStillLoading = signedIn && localMessages.length === 0 && !initialQuestion;
+    if (historyStillLoading) setLocalMessages([...thread, userMessage]);
+    const before = historyStillLoading
+      ? await queryClient
+          .ensureQueryData({
+            queryKey: [...aiHistoryQueryKey, section],
+            queryFn: () => fetchChatHistory(http, section),
+          })
+          .catch(() => thread)
+      : thread;
     // Asking again with a position: the turn-on-location prompts have done their job.
     const earlier = context?.place
-      ? thread.map((m) => (m.locationAsk ? { ...m, locationAsk: undefined } : m))
-      : thread;
+      ? before.map((m) => (m.locationAsk ? { ...m, locationAsk: undefined } : m))
+      : before;
     const nextHistory = [...earlier, userMessage];
     setLocalMessages(nextHistory);
     setPending(true);
@@ -309,6 +369,7 @@ export function AiScreen({
       }
     }
 
+    const askedContext = myTown ? { ...townContext(myTown), ...context } : context;
     let reply: Reply;
     try {
       reply = await askAi(http, {
@@ -318,16 +379,17 @@ export function AiScreen({
         suggestionId: fromSuggestionId ?? activeSuggestionId,
         history: nextHistory,
         guestId: signedIn ? undefined : await guestId(),
-        context: place ? { ...context, place } : context,
+        context: place ? { ...askedContext, place } : askedContext,
       });
     } catch (error) {
+      if (!signedIn && isAllowanceUsedUp(error)) keepForAfterSignIn(trimmed, context);
       reply = failureReply(error);
     }
     // The question may have spent tokens: the profile and tokens page re-read them.
     void queryClient.invalidateQueries({ queryKey: allowanceQueryKey });
     setActiveSuggestionId(undefined);
     const assistantMessage: AiMessage = {
-      ...assistantFrom(uuid.v4(), reply),
+      ...assistantFrom(uuid.v4(), withTown(reply, askedContext)),
       ...(reply.outOfTokens ? { outOfTokens: true } : {}),
       ...(needsPrompt && !reply.failed
         ? { locationAsk: { question: trimmed, access: needsPrompt } }
@@ -348,6 +410,17 @@ export function AiScreen({
     setLocalMessages([]);
     await historyQuery.refetch();
   }
+
+  const pendingChecked = useRef(false);
+  useEffect(() => {
+    if (!signedIn || initialQuestion || pendingChecked.current) return;
+    pendingChecked.current = true;
+    void (async () => {
+      const pending = pendingDivaQuestion(await kv.get<unknown>(PENDING_DIVA_KEY).catch(() => null));
+      await kv.remove(PENDING_DIVA_KEY).catch(() => undefined);
+      if (pending) await send(pending.question, undefined, pending.context);
+    })();
+  });
 
   /** Leaving the chat: with no landing to go back to, back goes wherever they came from. */
   function leaveChat() {
@@ -429,8 +502,21 @@ export function AiScreen({
                 );
               }}
               onClear={() => setClearOpen(true)}
+              isSaved={(guidance) => hasCard(saved.cards, divaCardKey(guidance))}
+              onToggleSave={toggleSave}
+              savedCount={saved.cards.length + saved.tips.length}
+              onOpenSaved={() => setSavedOpen(true)}
             />
           </KeyboardAvoider>
+          {savedOpen ? (
+            <SavedSheet
+              cards={saved.cards}
+              tips={saved.tips}
+              onCards={(cards) => void saved.setCards(cards)}
+              onTips={(tips) => void saved.setTips(tips)}
+              onClose={() => setSavedOpen(false)}
+            />
+          ) : null}
           <GuestSignInModal
             open={signupPrompt !== null}
             onClose={() => setSignupPrompt(null)}

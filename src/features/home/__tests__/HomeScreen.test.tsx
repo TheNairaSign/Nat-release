@@ -62,38 +62,32 @@ describe('HomeScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/where?type=Food');
   });
 
-  it("leads with the member's subscribed town and opens Where on it", async () => {
-    const navigate = jest.fn();
+  it("puts the member's town bins card last, after the items and food cards, as web", async () => {
     const request = jest.fn(async ({ path }: { path: string }) => {
       if (path === '/profile') {
         return {
           status: 200,
-          body: {
-            firstName: 'Ada',
-            isEmailVerified: true,
-            phoneNumber: '555',
-            municipalSubscription: { townId: 'town-1' },
-          },
+          body: { firstName: 'Ada', isEmailVerified: true, phoneNumber: '555', municipalSubscription: { townId: 'town-1' } },
         };
       }
-      if (path === '/municipal/public/towns') {
-        return { status: 200, body: { data: { towns: [{ id: 'town-1', name: 'New Haven' }, { id: 'town-2', name: 'Hamden' }] } } };
+      if (path.startsWith('/municipal/public/towns')) {
+        return { status: 200, body: { data: { towns: [{ id: 'town-1', name: 'New Haven', hasBins: true }] } } };
+      }
+      if (path === '/municipal/public/town-1/bins') {
+        return { status: 200, body: { data: { bins: [{ _id: 'blue', name: 'Blue Bin', color: '#2563eb', materials: [{ material: 'plastic' }] }], notes: '' } } };
       }
       return { status: 200, body: [] };
     });
-
-    await renderWithProviders(<HomeScreen />, {
-      ports: { http: { request }, navigation: { navigate, replace() {}, back() {} }, clock: afternoonClock() },
-    });
-
-    await waitFor(() => expect(screen.getByTestId('home-card-town')).toBeTruthy());
-    expect(screen.getByText('New Haven')).toBeTruthy();
-    expect(screen.getByText('Your town')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Town map'));
-    expect(navigate).toHaveBeenCalledWith('/where?organization=New%20Haven');
+    await renderWithProviders(<HomeScreen />, { ports: { http: { request }, clock: afternoonClock() } });
+    await waitFor(() => expect(screen.getByTestId('town-bin-blue')).toBeTruthy());
+    const order = screen
+      .getAllByTestId(/^(home-card-dispose|home-card-groceries|town-ask-bar)$/)
+      .map((el) => el.props.testID);
+    expect(order).toEqual(['home-card-dispose', 'home-card-groceries', 'town-ask-bar']);
+    expect(screen.queryByText('Your town')).toBeNull();
   });
 
-  it('shows no town card without a subscription', async () => {
+  it('shows no town card when there is no town for them', async () => {
     const request = jest.fn(async ({ path }: { path: string }) =>
       path === '/profile'
         ? { status: 200, body: { firstName: 'Ada', isEmailVerified: true, phoneNumber: '555' } }
@@ -101,8 +95,7 @@ describe('HomeScreen', () => {
     );
     await renderWithProviders(<HomeScreen />, { ports: { http: { request }, clock: afternoonClock() } });
     await waitFor(() => expect(screen.getByText('Carbon Units')).toBeTruthy());
-    expect(screen.queryByTestId('home-card-town')).toBeNull();
-    expect(request.mock.calls.some(([c]) => c.path === '/municipal/public/towns')).toBe(false);
+    expect(screen.queryByTestId('town-ask-bar')).toBeNull();
   });
 
   it("puts the food card first with the member's expiring groceries, and opens DiVA on them", async () => {
@@ -129,6 +122,8 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByTestId('home-grocery-g1'));
     await fireEvent.press(screen.getAllByTestId('home-ask-diva')[0]!);
     expect(navigate).toHaveBeenCalledWith('/ai');
+    await fireEvent.press(screen.getByText('Find where'));
+    expect(navigate).toHaveBeenCalledWith('/where?type=organic');
   });
 
   it("sends a guest's question to the guest chat, where they have free questions", async () => {

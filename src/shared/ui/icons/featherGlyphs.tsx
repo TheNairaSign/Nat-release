@@ -314,3 +314,72 @@ export function ChevronRightGlyph({ color, size, weight = 2 }: FeatherGlyphProps
     </Svg>
   );
 }
+
+export function ArrowRightGlyph({ color, size, strokeWidth = 2 }: FeatherGlyphProps & { strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Line x1="5" y1="12" x2="19" y2="12" stroke={color} {...stroke} strokeWidth={strokeWidth} />
+      <Polyline points="12 5 19 12 12 19" stroke={color} {...stroke} strokeWidth={strokeWidth} />
+    </Svg>
+  );
+}
+
+export function HeartOutlineFeatherGlyph({ color, size, strokeWidth = 2 }: FeatherGlyphProps & { strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        stroke={color}
+        {...stroke}
+        strokeWidth={strokeWidth}
+      />
+    </Svg>
+  );
+}
+
+export function SettingsGlyph({ color, size }: FeatherGlyphProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="3" stroke={color} {...stroke} strokeWidth={2.25} />
+      <Path
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+        stroke={color}
+        {...stroke}
+        strokeWidth={2.25}
+      />
+    </Svg>
+  );
+}
+
+export function ShoppingBagGlyph({ color, size }: FeatherGlyphProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" stroke={color} {...stroke} strokeWidth={1.75} />
+      <Line x1="3" y1="6" x2="21" y2="6" stroke={color} {...stroke} strokeWidth={1.75} />
+      <Path d="M16 10a4 4 0 0 1-8 0" stroke={color} {...stroke} strokeWidth={1.75} />
+    </Svg>
+  );
+}
+
+export function MessageCircleGlyph({ color, size }: FeatherGlyphProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+        stroke={color}
+        {...stroke}
+      />
+    </Svg>
+  );
+}
+
+export function TruckGlyph({ color, size }: FeatherGlyphProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Rect x="1" y="3" width="15" height="13" stroke={color} {...stroke} />
+      <Polygon points="16 8 20 8 23 11 23 16 16 16 16 8" stroke={color} {...stroke} />
+      <Circle cx="5.5" cy="18.5" r="2.5" stroke={color} {...stroke} />
+      <Circle cx="18.5" cy="18.5" r="2.5" stroke={color} {...stroke} />
+    </Svg>
+  );
+}

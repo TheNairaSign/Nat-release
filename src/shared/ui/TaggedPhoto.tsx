@@ -7,6 +7,7 @@ import { Text } from './Text';
 export type TaggedItem = {
   tag: number;
   box: { x_min: number; y_min: number; x_max: number; y_max: number };
+  color?: string;
 };
 
 /**
@@ -19,12 +20,16 @@ export function TaggedPhoto({
   items,
   activeTag,
   onTagTap,
+  onPhotoTap,
+  pendingPoint,
 }: {
   src: string;
   items: TaggedItem[];
   activeTag?: number | null;
   /** Makes each number a button, e.g. to take a wrong detection out. */
   onTagTap?: (tag: number) => void;
+  onPhotoTap?: (point: { x: number; y: number }) => void;
+  pendingPoint?: { x: number; y: number } | null;
 }) {
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const [natural, setNatural] = useState({ width: 0, height: 0 });
@@ -40,15 +45,30 @@ export function TaggedPhoto({
       onLayout={(e) => setFrame(e.nativeEvent.layout)}
     >
       <Image source={{ uri: src }} blurRadius={24} style={[StyleSheet.absoluteFill, { opacity: 0.6 }]} resizeMode="cover" />
-      <View style={scale ? fitted : { width: '100%', height: '100%' }}>
+      <Pressable
+        testID="tagged-photo-area"
+        disabled={!onPhotoTap}
+        style={scale ? fitted : { width: '100%', height: '100%' }}
+        onPress={(e) => {
+          if (!onPhotoTap || !fitted.width || !fitted.height) return;
+          onPhotoTap({
+            x: Math.min(Math.max(e.nativeEvent.locationX / fitted.width, 0), 1),
+            y: Math.min(Math.max(e.nativeEvent.locationY / fitted.height, 0), 1),
+          });
+        }}
+      >
         <Image
           testID="tagged-photo"
           source={{ uri: src }}
           style={{ width: '100%', height: '100%' }}
           resizeMode="contain"
           onLoad={(e) => {
-            const { width, height } = e.nativeEvent.source;
-            setNatural({ width, height });
+            const source = e.nativeEvent.source as { width?: number; height?: number } | undefined;
+            if (source?.width && source.height) {
+              setNatural({ width: source.width, height: source.height });
+              return;
+            }
+            Image.getSize(src, (width, height) => setNatural({ width, height }), () => undefined);
           }}
         />
         {scale > 0
@@ -71,7 +91,7 @@ export function TaggedPhoto({
                     width: size,
                     height: size,
                     borderRadius: size / 2,
-                    backgroundColor: '#D1FF52',
+                    backgroundColor: item.color ?? '#D1FF52',
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderWidth: active ? 3 : 0,
@@ -83,12 +103,29 @@ export function TaggedPhoto({
                     elevation: 3,
                   }}
                 >
-                  <Text style={{ fontSize: active ? 15 : 13, fontWeight: '700', color: '#14361B' }}>{item.tag}</Text>
+                  <Text style={{ fontSize: active ? 15 : 13, fontWeight: '700', color: item.color ? '#ffffff' : '#14361B' }}>{item.tag}</Text>
                 </Pressable>
               );
             })
           : null}
-      </View>
+        {scale > 0 && pendingPoint ? (
+          <View
+            testID="tagged-photo-pending"
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: pendingPoint.x * fitted.width - 16,
+              top: pendingPoint.y * fitted.height - 16,
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              borderWidth: 3,
+              borderColor: '#ffffff',
+              backgroundColor: 'rgba(209,255,82,0.6)',
+            }}
+          />
+        ) : null}
+      </Pressable>
     </View>
   );
 }

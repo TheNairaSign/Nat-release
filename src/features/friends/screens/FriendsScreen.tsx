@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import {
+  canChat,
+  chatWithName,
   inviteMessage,
   normalizeFriendCode,
   shareDetail,
@@ -15,6 +17,7 @@ import { readHttpErrorMessage } from '@/shared/api/errors';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, Text } from '@/shared/ui';
+import { MessageCircleGlyph } from '@/shared/ui/icons/featherGlyphs';
 import { ChevronGlyph } from '@/shared/ui/icons/glyphs';
 
 import {
@@ -24,11 +27,13 @@ import {
   fetchFriendShares,
   fetchFriends,
   fetchMyShares,
+  fetchUnread,
   friendsKeys,
   removeFriend,
   saveShare,
   withdrawShare,
 } from '../api/friends-api';
+import { ShareThumb } from '../ui/ShareThumb';
 
 const INK = '#1E0D2A';
 const MUTED = '#64748B';
@@ -130,19 +135,69 @@ function Avatar({ person }: { person: FriendPerson }) {
   );
 }
 
+function ChatButton({ share, unread, onPress }: { share: FriendShare; unread: number; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={`friend-chat-open-${share.id}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={{
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        borderRadius: 999,
+        backgroundColor: LIME,
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+      }}
+    >
+      <MessageCircleGlyph color="#010B02" size={16} />
+      <Text style={{ fontSize: 13, fontFamily: theme.font.medium, color: '#010B02' }}>{`Chat with ${chatWithName(share)}`}</Text>
+      {unread > 0 ? (
+        <View
+          testID={`friend-chat-unread-${share.id}`}
+          style={{
+            position: 'absolute',
+            right: -6,
+            top: -6,
+            minWidth: 20,
+            height: 20,
+            borderRadius: 10,
+            paddingHorizontal: 4,
+            backgroundColor: '#DC3545',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 11, color: '#ffffff' }}>{unread}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 /** A friend's food or thing: what it is, how long it has, whose, and "Save this food". */
 function FriendShareCard({
   share,
   busy,
+  unread,
   onSave,
+  onChat,
 }: {
   share: FriendShare;
   busy: boolean;
+  unread: number;
   onSave: () => void;
+  onChat: () => void;
 }) {
   const theme = useTheme();
   return (
     <Card testID={`friend-share-${share.id}`}>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <ShareThumb share={share} />
+      <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={{ fontSize: 15, fontFamily: theme.font.semibold, color: INK, textTransform: 'capitalize' }}>
         {shareTitle(share)}
       </Text>
@@ -151,11 +206,14 @@ function FriendShareCard({
       </Text>
       <Text style={{ marginTop: 2, fontSize: 13, color: MUTED }}>From {share.owner.name}</Text>
       {share.note ? <Text style={{ marginTop: 6, fontSize: 13, color: INK }}>{share.note}</Text> : null}
-      <View style={{ marginTop: 10, flexDirection: 'row' }}>
+      <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         {share.savedByMe ? (
-          <Text style={{ fontSize: 13, fontFamily: theme.font.semibold, color: GREEN }}>
-            Saved. Arrange with {share.owner.name} to collect it.
-          </Text>
+          <>
+            <Text style={{ fontSize: 13, fontFamily: theme.font.semibold, color: GREEN }}>
+              Saved. Arrange with {share.owner.name} to collect it.
+            </Text>
+            {canChat(share) ? <ChatButton share={share} unread={unread} onPress={onChat} /> : null}
+          </>
         ) : (
           <Pill
             testID={`friend-share-save-${share.id}`}
@@ -165,16 +223,31 @@ function FriendShareCard({
           />
         )}
       </View>
+      </View>
+      </View>
     </Card>
   );
 }
 
 /** Something this person shares: who saved it, or "Stop sharing". */
-function MyShareCard({ share, busy, onWithdraw }: { share: FriendShare; busy: boolean; onWithdraw: () => void }) {
+function MyShareCard({
+  share,
+  busy,
+  unread,
+  onWithdraw,
+  onChat,
+}: {
+  share: FriendShare;
+  busy: boolean;
+  unread: number;
+  onWithdraw: () => void;
+  onChat: () => void;
+}) {
   const theme = useTheme();
   return (
     <Card testID={`my-share-${share.id}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <ShareThumb share={share} size={48} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontSize: 15, fontFamily: theme.font.semibold, color: INK, textTransform: 'capitalize' }}>
             {shareTitle(share)}
@@ -184,8 +257,15 @@ function MyShareCard({ share, busy, onWithdraw }: { share: FriendShare; busy: bo
               ? `${share.savedBy.name} will ${share.kind === 'food' ? 'save' : 'take'} it`
               : `${shareDetail(share)} · waiting for a friend`}
           </Text>
+          {canChat(share) ? (
+            <View style={{ marginTop: 8 }}>
+              <ChatButton share={share} unread={unread} onPress={onChat} />
+            </View>
+          ) : null}
         </View>
-        <Pill testID={`my-share-withdraw-${share.id}`} label="Stop sharing" tone="plain" onPress={onWithdraw} disabled={busy} />
+        {share.status === 'open' ? (
+          <Pill testID={`my-share-withdraw-${share.id}`} label="Stop sharing" tone="plain" onPress={onWithdraw} disabled={busy} />
+        ) : null}
       </View>
     </Card>
   );
@@ -198,11 +278,17 @@ function MyShareCard({ share, busy, onWithdraw }: { share: FriendShare; busy: bo
  */
 export function FriendsScreen() {
   const theme = useTheme();
-  const { http, navigation, share: shareSheet } = usePorts();
+  const { http, navigation, analytics, share: shareSheet } = usePorts();
   const queryClient = useQueryClient();
   const overview = useQuery({ queryKey: friendsKeys.overview, queryFn: () => fetchFriends(http) });
   const shares = useQuery({ queryKey: friendsKeys.shares, queryFn: () => fetchFriendShares(http) });
   const mine = useQuery({ queryKey: friendsKeys.mine, queryFn: () => fetchMyShares(http) });
+  const unread = useQuery({ queryKey: friendsKeys.unread, queryFn: () => fetchUnread(http) });
+  const unreadFor = (id: string) => unread.data?.byShare[id] ?? 0;
+  const openChat = (id: string) => {
+    analytics.track('friends_chat', { shareId: id });
+    navigation.navigate(`/friends/chat/${id}`);
+  };
   const [entry, setEntry] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -330,9 +416,11 @@ export function FriendsScreen() {
                   key={item.id}
                   share={item}
                   busy={busy === item.id}
+                  unread={unreadFor(item.id)}
+                  onChat={() => openChat(item.id)}
                   onSave={() => void run(item.id, async () => {
                     await saveShare(http, item.id);
-                    return `Saved. ${item.owner.name} has been told.`;
+                    return 'Saved. Chat to arrange pick-up.';
                   }, "Couldn't save it")}
                 />
               ))}
@@ -344,9 +432,11 @@ export function FriendsScreen() {
                   key={item.id}
                   share={item}
                   busy={busy === item.id}
+                  unread={unreadFor(item.id)}
+                  onChat={() => openChat(item.id)}
                   onSave={() => void run(item.id, async () => {
                     await saveShare(http, item.id);
-                    return `It's yours. ${item.owner.name} has been told.`;
+                    return "It's yours. Chat to arrange pick-up.";
                   }, "Couldn't take it")}
                 />
               ))}
@@ -371,6 +461,8 @@ export function FriendsScreen() {
                   key={item.id}
                   share={item}
                   busy={busy === item.id}
+                  unread={unreadFor(item.id)}
+                  onChat={() => openChat(item.id)}
                   onWithdraw={() => void run(item.id, () => withdrawShare(http, item.id), "Couldn't stop sharing")}
                 />
               ))}

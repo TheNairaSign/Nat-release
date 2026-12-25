@@ -4,10 +4,10 @@ import { Dimensions, View } from 'react-native';
 import {
   daysUntil,
   expiringChips,
-  recycleHref,
   type GroceryItem,
 } from '@/core/grocery';
 import { materialDisplayName } from '@/core/materials';
+import type { MyTown, SavedBinTip } from '@/core/town';
 import { SnapCarousel } from '@/shared/ui/SnapCarousel';
 import { Text } from '@/shared/ui';
 import { CameraGlyph } from '@/shared/ui/icons/featherGlyphs';
@@ -20,6 +20,7 @@ import {
   Chip,
   ChipRow,
 } from './ActionCard';
+import { TownBinsCard } from './TownBinsCard';
 
 const WINDOW_W = Dimensions.get('window').width;
 
@@ -40,10 +41,14 @@ export function HomeActionCards({
   onAskHowTo,
   onFindWhere,
   onAskAboutGroceries,
-  onNavigate,
+  onShareGroceries,
   onStartScanning,
-  town = null,
-  onOpenTown,
+  binsTown = null,
+  binTips = [],
+  onToggleBinTip,
+  onAskTown,
+  onSnapTown,
+  onOpenTownBin,
 }: {
   guest: boolean;
   materialsLoading: boolean;
@@ -56,11 +61,14 @@ export function HomeActionCards({
   onAskHowTo: (question: string) => void;
   onFindWhere: (material: string | null) => void;
   onAskAboutGroceries: (items: GroceryItem[]) => void;
-  onNavigate: (href: string) => void;
+  onShareGroceries?: (items: GroceryItem[]) => void;
   onStartScanning: () => void;
-  /** The town this member subscribed to on its map link; its card leads (Dec 10). */
-  town?: { id: string; name: string } | null;
-  onOpenTown?: (town: { id: string; name: string }) => void;
+  binsTown?: MyTown | null;
+  binTips?: SavedBinTip[];
+  onToggleBinTip?: (tip: SavedBinTip) => void;
+  onAskTown?: (town: MyTown, question: string) => void;
+  onSnapTown?: () => void;
+  onOpenTownBin?: (town: MyTown, binId: string) => void;
 }) {
   const [active, setActive] = useState(0);
   const [pickIds, setPickIds] = useState<string[]>([]);
@@ -70,6 +78,7 @@ export function HomeActionCards({
     [groceries],
   );
   const picked = expiring ? expiring.filter((item) => pickIds.includes(item._id)) : [];
+  const shareable = picked.filter((item) => item.status !== 'expired' && daysUntil(item.expiresOn) >= 0);
   const toggle = (id: string) =>
     setPickIds((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
@@ -143,8 +152,8 @@ export function HomeActionCards({
     </ChipRow>
   ) : (
     // Nothing scanned yet (or a guest): point them at the scanner.
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)' }}>
+    <View style={{ minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+      <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)', textAlign: 'center' }}>
         {groceries === null && !guest
           ? 'Checking your groceries…'
           : guest
@@ -170,8 +179,15 @@ export function HomeActionCards({
           <ActionCardButtons
             onAskDiva={() => onAskAboutGroceries(picked)}
             secondaryLabel="Find where"
-            // Where its packaging goes, from the item itself.
-            onSecondary={() => onNavigate(recycleHref(picked[0]?.packaging ?? null))}
+            onSecondary={() => onFindWhere('organic')}
+            onShare={
+              onShareGroceries && shareable.length > 0
+                ? () => {
+                    onShareGroceries(shareable);
+                    setPickIds([]);
+                  }
+                : undefined
+            }
           />
         ) : guest ? (
           <ActionCardButtons
@@ -190,34 +206,20 @@ export function HomeActionCards({
     />
   );
 
-  const townCard = town ? (
-    <ActionCardShell
-      key="town"
-      testID="home-card-town"
-      bg={ACTION_CARD_BG.town}
-      centered
-      greeting="Your town"
-      title={town.name}
-      chips={
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)' }}>
-            Drop-off points and waste events near you
-          </Text>
-        </View>
-      }
-      buttons={
-        <ActionCardButtons
-          onAskDiva={() => onAskHowTo(`What can I recycle in ${town.name}?`)}
-          secondaryLabel="Town map"
-          onSecondary={() => onOpenTown?.(town)}
-        />
-      }
-    />
-  ) : null;
-
   const ordered =
     expiring || outsideCoverage ? [groceryCard, disposeCard] : [disposeCard, groceryCard];
-  const cards = townCard ? [townCard, ...ordered] : ordered;
+  const binsCard = binsTown ? (
+    <TownBinsCard
+      key="town-bins"
+      town={binsTown}
+      tips={binTips}
+      onToggleTip={(tip) => onToggleBinTip?.(tip)}
+      onAsk={(question) => onAskTown?.(binsTown, question)}
+      onSnap={() => onSnapTown?.()}
+      onOpenBin={(binId) => onOpenTownBin?.(binsTown, binId)}
+    />
+  ) : null;
+  const cards = binsCard ? [...ordered, binsCard] : ordered;
 
   // Full-bleed, as the prototype: cards 6.6% in, 17pt apart, the next one peeking at
   // the right (9.2%); each card is 84.2% of the screen. Room under them for the

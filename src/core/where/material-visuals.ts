@@ -99,6 +99,7 @@ export function drawableIconUrl(url?: string | null): string | null {
 }
 
 const ursVisuals = new Map<string, MaterialVisual>();
+const failedIconUrls = new Set<string>();
 
 const keyOf = (value: string) => String(value || '').toLowerCase().trim();
 
@@ -114,7 +115,8 @@ export function registerMaterialVisuals(
   for (const entry of entries) {
     const category = keyOf(entry.category || entry.name || '');
     if (!category) continue;
-    const iconUrl = drawableIconUrl(entry.iconUrl);
+    const drawable = drawableIconUrl(entry.iconUrl);
+    const iconUrl = drawable && !failedIconUrls.has(drawable) ? drawable : null;
     const colorHex = normalizeColorHex(entry.colorHex);
     const prev = ursVisuals.get(category) ?? {};
     ursVisuals.set(category, {
@@ -131,8 +133,16 @@ export function registeredIconUrls(): string[] {
   return [...urls];
 }
 
+export function forgetIconUrl(url: string): void {
+  failedIconUrls.add(url);
+  for (const [key, visual] of ursVisuals) {
+    if (visual.iconUrl === url) ursVisuals.set(key, { ...visual, iconUrl: null });
+  }
+}
+
 export function clearMaterialVisuals(): void {
   ursVisuals.clear();
+  failedIconUrls.clear();
 }
 
 export function resolveMaterialVisual(materialType?: string | null): MaterialVisual | null {

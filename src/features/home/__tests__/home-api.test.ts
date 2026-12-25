@@ -27,6 +27,7 @@ describe('fetchHomeProfile', () => {
       isEmailVerified: true,
       phoneNumber: '+2348012345678',
       townId: null,
+      binTips: [],
       ready: true,
     });
   });

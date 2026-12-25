@@ -14,4 +14,5 @@ export interface Notifications {
   getPermissionStatus(): Promise<NotificationPermissionStatus>;
   getDevicePushToken(): Promise<DevicePushToken | null>;
   setBadgeCount(count: number): Promise<void>;
+  onOpened(listener: (data: Record<string, unknown>) => void): () => void;
 }

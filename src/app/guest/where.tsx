@@ -38,7 +38,9 @@ export default function GuestWhere() {
         message={
           lock === 'reminder'
             ? 'Sign in to get event reminders.'
-            : 'Sign in to record your drop-off and earn Carbon Units.'
+            : lock === 'curbside'
+              ? 'Sign in to post to Curbside.'
+              : 'Sign in to record your drop-off and earn Carbon Units.'
         }
       />
     </>

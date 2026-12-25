@@ -1,8 +1,13 @@
 import {
+  parseChat,
+  parseMessage,
+  parseUnread,
   parseOverview,
   parseShares,
   parseShare,
   type FriendAskResult,
+  type FriendChat,
+  type FriendMessage,
   type FriendShare,
   type FriendsOverview,
 } from '@/core/friends';
@@ -15,6 +20,8 @@ export const friendsKeys = {
   overview: ['friends', 'overview'] as const,
   shares: ['friends', 'shares'] as const,
   mine: ['friends', 'shares', 'mine'] as const,
+  unread: ['friends', 'unread'] as const,
+  chat: (shareId: string) => ['friends', 'chat', shareId] as const,
 };
 
 const data = (body: unknown) => (body && typeof body === 'object' ? (body as { data?: unknown }).data : undefined);
@@ -74,4 +81,16 @@ export async function saveShare(http: HttpClient, shareId: string): Promise<void
 /** Stop sharing it. */
 export async function withdrawShare(http: HttpClient, shareId: string): Promise<void> {
   await call(http, `/friends/shares/${encodeURIComponent(shareId)}`, 'DELETE');
+}
+
+export async function fetchUnread(http: HttpClient): Promise<{ total: number; byShare: Record<string, number> }> {
+  return parseUnread(data(await call(http, '/friends/unread')));
+}
+
+export async function fetchChat(http: HttpClient, shareId: string): Promise<FriendChat> {
+  return parseChat(data(await call(http, `/friends/shares/${encodeURIComponent(shareId)}/messages`)));
+}
+
+export async function sendChatMessage(http: HttpClient, shareId: string, text: string): Promise<FriendMessage | null> {
+  return parseMessage(data(await call(http, `/friends/shares/${encodeURIComponent(shareId)}/messages`, 'POST', { text })));
 }

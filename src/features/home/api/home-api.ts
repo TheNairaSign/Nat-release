@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import { parseGroceryItem, soonestFirst, type GroceryItem } from '@/core/grocery';
+import { NEARBY_EVENTS_M, happensThisWeek } from '@/core/home';
+import { parseBinTips, type SavedBinTip } from '@/core/town';
 import { fetchDisposeChips } from '@/shared/api/dispose-chips';
 import { unwrapDataObject, unwrapList } from '@/shared/api/unwrap';
 import type { HttpClient } from '@/shared/ports/http';
@@ -18,6 +20,7 @@ const profileSchema = z
       .passthrough()
       .nullable()
       .optional(),
+    savedBinTips: z.unknown().optional(),
   })
   .passthrough();
 
@@ -28,24 +31,9 @@ export type HomeProfile = {
   phoneNumber: string | null;
   /** The town they subscribed to (or added) on its map link (Dec 10 meeting). */
   townId: string | null;
+  binTips: SavedBinTip[];
   ready: boolean;
 };
-
-export type PublicTown = { id: string; name: string };
-
-export const publicTownsQueryKey = ['home', 'towns'] as const;
-
-/** The towns with a NatCycle map, to name the one a member subscribed to. */
-export async function fetchPublicTowns(http: HttpClient): Promise<PublicTown[]> {
-  const response = await http.request({ path: '/municipal/public/towns', method: 'GET' });
-  if (response.status < 200 || response.status >= 300) return [];
-  const towns = (unwrapDataObject(response.body) as { towns?: unknown } | null)?.towns;
-  if (!Array.isArray(towns)) return [];
-  return towns.flatMap((t): PublicTown[] => {
-    const row = t as { id?: unknown; name?: unknown };
-    return typeof row.id === 'string' && typeof row.name === 'string' ? [{ id: row.id, name: row.name }] : [];
-  });
-}
 
 export const homeProfileQueryKey = ['home', 'profile'] as const;
 export const homeMaterialsQueryKey = ['home', 'materials'] as const;
@@ -59,6 +47,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       isEmailVerified: true,
       phoneNumber: null,
       townId: null,
+      binTips: [],
       ready: false,
     };
   }
@@ -74,6 +63,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
       isEmailVerified: true,
       phoneNumber: null,
       townId: null,
+      binTips: [],
       ready: false,
     };
   }
@@ -86,6 +76,7 @@ export async function fetchHomeProfile(http: HttpClient): Promise<HomeProfile> {
     isEmailVerified: dto.isEmailVerified === true,
     phoneNumber: dto.phoneNumber ?? null,
     townId: dto.municipalTownId || dto.municipalSubscription?.townId || null,
+    binTips: parseBinTips(dto.savedBinTips),
     ready: true,
   };
 }
@@ -119,5 +110,23 @@ export async function fetchActiveGroceries(http: HttpClient): Promise<GroceryIte
     );
   } catch {
     return [];
+  }
+}
+
+export const homeEventsQueryKey = ['home', 'events-this-week'] as const;
+
+export async function fetchEventsThisWeek(
+  http: HttpClient,
+  here: { latitude: number; longitude: number } | null,
+): Promise<number> {
+  if (!here) return 0;
+  try {
+    const response = await http.request({
+      path: `/campaigns/map?latitude=${here.latitude}&longitude=${here.longitude}&radius=${NEARBY_EVENTS_M}&limit=200`,
+    });
+    if (response.status < 200 || response.status >= 300) return 0;
+    return unwrapList(response.body).filter((e) => happensThisWeek(e as Parameters<typeof happensThisWeek>[0])).length;
+  } catch {
+    return 0;
   }
 }

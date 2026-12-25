@@ -37,12 +37,9 @@ export function GlassSurface({
 }) {
   const theme = useTheme();
 
-  // dimezisBlurView needs API 31+ to composite reliably; below that Android
-  // falls back to no blur, so the surface has to carry its own opacity.
-  const blurIsReliable =
-    Platform.OS === 'ios' ||
-    Platform.OS === 'web' ||
-    (Platform.OS === 'android' && Number(Platform.Version) >= 31);
+  // Android's blur can't see the Mapbox map (a GPU surface), so over Where the
+  // bar was clear glass with street names through it: Android carries its own opacity.
+  const blurIsReliable = Platform.OS === 'ios' || Platform.OS === 'web';
 
   return (
     <View testID={testID} style={[{ overflow: 'hidden' }, style]}>

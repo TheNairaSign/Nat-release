@@ -30,7 +30,6 @@ export function GlassTabBar({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(12, insets.bottom);
 
   return (
     <View
@@ -70,6 +69,7 @@ export function GlassTabBar({
       <View
         style={{
           paddingHorizontal: 39 / 2,
+          paddingBottom: insets.bottom + 10,
           transform: [{ translateY: collapsed ? 220 : 0 }],
         }}
       >
@@ -97,8 +97,8 @@ export function GlassTabBar({
           <ChevronGlyph color="rgba(255,255,255,0.7)" direction="down" />
         </Pressable>
 
-        {/* Web's MobileNav (new prototype): 39pt narrower than the screen, flush to the
-            bottom, top corners only, white at 52% over a blur. Plain icons — #1E0D2A for
+        {/* Web's MobileNav (new prototype): 39pt narrower than the screen, lifted 10pt
+            above the phone's own bottom bar, white at 52% over a blur. Plain icons — #1E0D2A for
             the current page, #CCCCCC otherwise — and #707070 12pt labels. No discs. */}
         <GlassSurface
           testID="glass-tab-bar"
@@ -106,12 +106,11 @@ export function GlassTabBar({
             alignSelf: 'center',
             width: '100%',
             maxWidth: 511,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
+            borderRadius: 24,
           }}
           contentStyle={{
             paddingTop: 9,
-            paddingBottom: bottomPad,
+            paddingBottom: 10,
             flexDirection: 'row',
             justifyContent: 'space-around',
             alignItems: 'flex-start',

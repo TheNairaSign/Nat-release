@@ -14,6 +14,7 @@ export type DiversionGuidance = {
   material: string | null;
   /** Real places near the person that take it, found on Google Maps by DiVA. */
   nearby?: { name: string; mapsUrl: string; placeId: string | null }[];
+  town?: string;
 };
 
 /** A recipe from the "use it up" flow: the tapped idea, made with the user's food. */

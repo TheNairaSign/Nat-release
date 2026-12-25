@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -17,6 +17,8 @@ import {
   CONDITION_LABELS,
   buildSnapDivertAllChat,
   guestItems,
+  nearestInCrop,
+  tapCrop,
   toTagged,
   whereFor,
   type SnapCondition,
@@ -42,6 +44,7 @@ import { MapPinGlyph, PlusGlyph, XGlyph } from '@/shared/ui/icons/featherGlyphs'
 import { SNAPDIVERT_SVG } from '@/shared/ui/icons/homeAppIcons';
 
 import {
+  addSnapItem,
   createSnapSession,
   identify,
   removeSnapItem,
@@ -243,6 +246,48 @@ export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
   const [cameraOff, setCameraOff] = useState(false);
   /** A photo was sent, so a failure can be tried again without re-shooting. */
   const [canRetry, setCanRetry] = useState(false);
+  const [addingAt, setAddingAt] = useState<{ x: number; y: number } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(null), 3500);
+    return () => clearTimeout(timer);
+  }, [note]);
+
+  async function addAt(point: { x: number; y: number }) {
+    if (!photoUrl || addingAt) return;
+    const crop = tapCrop(photoUrl, point);
+    if (!crop) {
+      setNote("This photo can't be searched by tapping. Take it again.");
+      return;
+    }
+    setAddingAt(point);
+    try {
+      const session = await createSnapSession(http, guest);
+      const found = nearestInCrop(await identify(http, session, crop.url), crop);
+      if (!found) {
+        setNote('Nothing found there. Tap right on the item.');
+        return;
+      }
+      const snapId = items.find((i) => i.snapId && i.snapId !== 'guest')?.snapId;
+      if (guest || !snapId) {
+        const tag = Math.max(0, ...items.map((i) => i.tag)) + 1;
+        setItems((list) => [...list, ...guestItems(photoUrl, [{ ...found, tag }])]);
+      } else {
+        const item = await addSnapItem(http, snapId, found);
+        setItems((list) => [...list, item]);
+      }
+    } catch (err) {
+      if (isAllowanceUsedUp(err)) {
+        setUsedUp(true);
+        if (guest) setSignup(true);
+      }
+      setNote(readHttpErrorMessage(err, "Couldn't add that. Try again."));
+    } finally {
+      setAddingAt(null);
+    }
+  }
 
   /** DiVA answers in the chat (a guest's free questions count there). */
   const askDiva = (question: string, context?: Record<string, unknown>) => {
@@ -401,6 +446,8 @@ export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
               items={tagsShown ? items.map(toTagged) : []}
               // A number on something that isn't being got rid of: tap to take it out.
               onTagTap={tagsShown ? (tag) => setRemoving(items.find((i) => i.tag === tag) ?? null) : undefined}
+              onPhotoTap={tagsShown ? (point) => void addAt(point) : undefined}
+              pendingPoint={addingAt}
             />
           ) : (
             <CameraViewfinder ref={viewfinder} active={phase === 'capture'} onUnavailable={() => setCameraOff(true)} />
@@ -432,6 +479,26 @@ export function SnapDivertScreen({ guest = false }: { guest?: boolean }) {
               <Pressable onPress={retake}>
                 <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', textDecorationLine: 'underline' }}>Cancel</Text>
               </Pressable>
+            </View>
+          ) : null}
+
+          {tagsShown ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 8, zIndex: 10, alignItems: 'center' }}>
+              <Text
+                testID="snap-tap-hint"
+                style={{
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(0,0,0,0.55)',
+                  paddingHorizontal: 12,
+                  paddingVertical: 4,
+                  fontSize: 11.5,
+                  color: '#ffffff',
+                  overflow: 'hidden',
+                  textAlign: 'center',
+                }}
+              >
+                {note ?? (addingAt ? 'Looking there…' : 'Tap a number to remove it, or tap something we missed')}
+              </Text>
             </View>
           ) : null}
 

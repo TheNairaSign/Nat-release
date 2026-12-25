@@ -56,8 +56,6 @@ describe('ProfileScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/dropoff/all');
     await fireEvent.press(screen.getByTestId('profile-impact'));
     expect(navigate).toHaveBeenCalledWith('/impact');
-    await fireEvent.press(screen.getByTestId('profile-delete-account'));
-    expect(navigate).toHaveBeenCalledWith('/profile/delete-account');
   });
 
   it('shows tokens used on the CU card, and no NatPoints or Rewards', async () => {

@@ -1,4 +1,6 @@
 export {
+  DELETE_ACCOUNT_GONE,
+  DELETE_ACCOUNT_WORD,
   IMPACT_MEASUREMENTS,
   PROFILE_ACTIVITY,
   PROFILE_APP_VERSION,
@@ -6,4 +8,5 @@ export {
   avatarFallbackUrl,
   cuSaved,
   displayName,
+  isDeleteConfirmed,
 } from './profile';
