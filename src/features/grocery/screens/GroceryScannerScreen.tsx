@@ -92,6 +92,7 @@ export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
   const [remindersOff, setRemindersOff] = useState<number[]>([]);
   const [picking, setPicking] = useState<MlCartItem | null>(null);
   const [removingTag, setRemovingTag] = useState<number | null>(null);
+  const [addingAt, setAddingAt] = useState<{ x: number; y: number } | null>(null);
   const [signup, setSignup] = useState(false);
 
   // The same "due this week" count as every other Grocery Manager entry point.
@@ -330,6 +331,27 @@ export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
     }
   }
 
+  async function addAt(point: { x: number; y: number }) {
+    const s = session.current;
+    if (!s || !cart || addingAt) return;
+    setAddingAt(point);
+    setBusy(true);
+    try {
+      const pass = await createScanSession(http, guest, guest ? s.ml.token : undefined);
+      session.current = pass;
+      setCart(await scanApi.addItemAt(http, pass, cart.id, point));
+    } catch (err) {
+      if (isAllowanceUsedUp(err)) {
+        setUsedUp(true);
+        if (guest) setSignup(true);
+      }
+      setNotice(readHttpErrorMessage(err, "Couldn't add that. Try again."));
+    } finally {
+      setAddingAt(null);
+      setBusy(false);
+    }
+  }
+
   /** An edit on an item card: rename, separate, remove or a picked date. */
   async function edit(change: (s: ScanSession, id: string) => Promise<MlCart>, fallback: string) {
     const s = session.current;
@@ -427,6 +449,8 @@ export function GroceryScannerScreen({ guest = false }: { guest?: boolean }) {
             items={phase === 'done' ? [] : (cart?.items ?? [])}
             activeTag={currentQuestion?.tag ?? null}
             onTagTap={phase === 'review' && !busy ? setRemovingTag : undefined}
+            onPhotoTap={phase === 'review' && !busy ? (point) => void addAt(point) : undefined}
+            pendingPoint={addingAt}
           />
         ) : (
           <CameraViewfinder ref={viewfinder} active={phase === 'capture'} onUnavailable={() => setCameraOff(true)} />
