@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { GUEST_QUESTIONS_KEY, PENDING_DIVA_KEY, pendingDivaQuestion, toPendingDivaQuestion } from '@/core/ai';
 import { AiScreen } from '@/features/ai';
+import { createMemoryStore } from '@/shared/adapters/key-value-store.memory';
 import { useSessionStore } from '@/features/auth';
 import { renderWithProviders } from '@/test/render';
 
@@ -119,5 +121,31 @@ describe('AiScreen', () => {
     expect(calls.filter((c) => c.path.includes('/ask'))).toHaveLength(3);
     // Nothing of a guest's is saved to a chat history.
     expect(calls.some((c) => c.path === '/chat' && (c as { method?: string }).method === 'POST')).toBe(false);
+  });
+
+  it("keeps a guest's blocked question to ask once they sign in", async () => {
+    const kv = createMemoryStore();
+    await kv.set(GUEST_QUESTIONS_KEY, 3);
+    const { http } = httpForAi(() => WHERE_REPLY);
+    await renderWithProviders(<AiScreen />, { ports: { http, kv } });
+    await waitFor(() => expect(screen.getByTestId('ai-draft')).toBeTruthy());
+    await fireEvent.changeText(screen.getByTestId('ai-draft'), 'Where do batteries go?');
+    await fireEvent.press(screen.getByTestId('ai-send'));
+    await waitFor(async () =>
+      expect(pendingDivaQuestion(await kv.get(PENDING_DIVA_KEY))?.question).toBe('Where do batteries go?'),
+    );
+  });
+
+  it('asks the kept question after sign-in, with its town', async () => {
+    const kv = createMemoryStore();
+    await kv.set(PENDING_DIVA_KEY, toPendingDivaQuestion('Where do batteries go?', { town: { name: 'Woodbridge', bins: [] } }));
+    const { http, calls } = httpForAi(() => WHERE_REPLY);
+    await renderWithProviders(<AiScreen />, { ports: { http, kv } });
+    signIn();
+    await waitFor(() => expect(calls.some((c) => c.path.includes('/ask'))).toBe(true));
+    const ask = calls.find((c) => c.path.includes('/ask'));
+    expect(JSON.stringify(ask?.body)).toContain('Where do batteries go?');
+    expect(JSON.stringify(ask?.body)).toContain('Woodbridge');
+    expect(await kv.get(PENDING_DIVA_KEY)).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
 
+import { PENDING_DIVA_KEY, pendingDivaQuestion } from '@/core/ai';
 import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
 import { fetchThingsMatchAccountToken, signUp } from '../api/auth-api';
 import { useSession } from '../hooks/use-session';
@@ -85,7 +86,8 @@ export function SignUpScreen({ query = {} }: { query?: SignUpQuery }) {
           return;
         }
       }
-      navigation.replace('/home');
+      const divaWaiting = pendingDivaQuestion(await kv.get<unknown>(PENDING_DIVA_KEY).catch(() => null));
+      navigation.replace(divaWaiting ? '/ai' : '/home');
     } catch (caught) {
       setError(readHttpErrorMessage(caught, t('signUpFailed')));
     } finally {
@@ -176,7 +178,8 @@ export function SignUpScreen({ query = {} }: { query?: SignUpQuery }) {
             await kv.remove(PENDING_DROPOFF_KEY);
             navigation.replace(pendingHref);
           } else {
-            navigation.replace('/home');
+            const divaWaiting = pendingDivaQuestion(await kv.get<unknown>(PENDING_DIVA_KEY).catch(() => null));
+            navigation.replace(divaWaiting ? '/ai' : '/home');
           }
         }}
         onError={setError}

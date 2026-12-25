@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -19,8 +19,11 @@ import {
   guidanceTown,
   hasCard,
   needsLocation,
+  PENDING_DIVA_KEY,
+  pendingDivaQuestion,
   resolveActionTarget,
   toggledCards,
+  toPendingDivaQuestion,
   toSavedCard,
   type AiMessage,
   type DiversionGuidance,
@@ -147,6 +150,9 @@ export function AiScreen({
     else setSignupPrompt('Sign up to do that with NatCycle, and keep asking DiVA.');
   }
   /** Counts one more guest question; false (and the sign-up prompt) once they're used. */
+  function keepForAfterSignIn(question: string, context?: Record<string, unknown>) {
+    void kv.set(PENDING_DIVA_KEY, toPendingDivaQuestion(question, context)).catch(() => undefined);
+  }
   async function takeGuestQuestion(): Promise<boolean> {
     if (signedIn) return true;
     const asked = Number(await kv.get<number>(GUEST_QUESTIONS_KEY).catch(() => 0)) || 0;
@@ -245,6 +251,7 @@ export function AiScreen({
     queryFn: async (): Promise<Reply> => {
       const question = initialQuestion ?? '';
       if (!(await takeGuestQuestion())) {
+        keepForAfterSignIn(question, initialContext);
         return {
           text: `That's your ${GUEST_FREE_QUESTIONS} free questions. Sign up to keep asking DiVA, free.`,
           tools: [],
@@ -318,7 +325,10 @@ export function AiScreen({
   ) {
     const trimmed = question.trim();
     if (!trimmed || waiting) return;
-    if (!(await takeGuestQuestion())) return;
+    if (!(await takeGuestQuestion())) {
+      keepForAfterSignIn(trimmed, context);
+      return;
+    }
     setChatOpen(true);
     setDraft('');
     // Counted, not the words: Admin → Data shows how many questions, by whom.
@@ -329,10 +339,20 @@ export function AiScreen({
       text: trimmed,
       timestamp: new Date().toISOString(),
     };
+    const historyStillLoading = signedIn && localMessages.length === 0 && !initialQuestion;
+    if (historyStillLoading) setLocalMessages([...thread, userMessage]);
+    const before = historyStillLoading
+      ? await queryClient
+          .ensureQueryData({
+            queryKey: [...aiHistoryQueryKey, section],
+            queryFn: () => fetchChatHistory(http, section),
+          })
+          .catch(() => thread)
+      : thread;
     // Asking again with a position: the turn-on-location prompts have done their job.
     const earlier = context?.place
-      ? thread.map((m) => (m.locationAsk ? { ...m, locationAsk: undefined } : m))
-      : thread;
+      ? before.map((m) => (m.locationAsk ? { ...m, locationAsk: undefined } : m))
+      : before;
     const nextHistory = [...earlier, userMessage];
     setLocalMessages(nextHistory);
     setPending(true);
@@ -364,6 +384,7 @@ export function AiScreen({
         context: place ? { ...askedContext, place } : askedContext,
       });
     } catch (error) {
+      if (!signedIn && isAllowanceUsedUp(error)) keepForAfterSignIn(trimmed, context);
       reply = failureReply(error);
     }
     // The question may have spent tokens: the profile and tokens page re-read them.
@@ -391,6 +412,17 @@ export function AiScreen({
     setLocalMessages([]);
     await historyQuery.refetch();
   }
+
+  const pendingChecked = useRef(false);
+  useEffect(() => {
+    if (!signedIn || initialQuestion || pendingChecked.current) return;
+    pendingChecked.current = true;
+    void (async () => {
+      const pending = pendingDivaQuestion(await kv.get<unknown>(PENDING_DIVA_KEY).catch(() => null));
+      await kv.remove(PENDING_DIVA_KEY).catch(() => undefined);
+      if (pending) await send(pending.question, undefined, pending.context);
+    })();
+  });
 
   /** Leaving the chat: with no landing to go back to, back goes wherever they came from. */
   function leaveChat() {

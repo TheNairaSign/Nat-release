@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
+import { PENDING_DIVA_KEY, pendingDivaQuestion } from '@/core/ai';
 import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
 import type { Session } from '@/core/session';
 import { signIn } from '../api/auth-api';
@@ -94,7 +95,8 @@ export function SignInScreen({
       await kv.remove(PENDING_DROPOFF_KEY);
       navigation.replace(pendingHref);
     } else {
-      navigation.replace(redirectTo);
+      const divaWaiting = pendingDivaQuestion(await kv.get<unknown>(PENDING_DIVA_KEY).catch(() => null));
+      navigation.replace(divaWaiting ? '/ai' : redirectTo);
     }
   }
 
