@@ -29,6 +29,7 @@ import {
   markerSpecForPlace,
   pickPlaceById,
   recordMaterialType,
+  forgetIconUrl,
   registeredIconUrls,
   searchMaterialTypes,
   searchOrganizations,
@@ -194,6 +195,7 @@ export function WhereScreen({
     };
   }, [location, kv]);
 
+  const [, setMissingIcons] = useState(0);
   const chipsQuery = useQuery({
     queryKey: whereChipsQueryKey,
     queryFn: () => fetchWhereChips(http),
@@ -202,7 +204,20 @@ export function WhereScreen({
   // as they're drawn, not a blank body that fills in later.
   useEffect(() => {
     if (!chipsQuery.data) return;
-    for (const url of registeredIconUrls()) void Image.prefetch(url).catch(() => false);
+    let live = true;
+    for (const url of registeredIconUrls()) {
+      void Promise.resolve()
+        .then(() => Image.prefetch(url))
+        .catch(() => false)
+        .then((ok) => {
+          if (ok || !live) return;
+          forgetIconUrl(url);
+          setMissingIcons((n) => n + 1);
+        });
+    }
+    return () => {
+      live = false;
+    };
   }, [chipsQuery.data]);
   const selectedMaterial =
     materialOverride === undefined

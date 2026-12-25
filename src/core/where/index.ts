@@ -57,6 +57,7 @@ export {
   drawableIconUrl,
   registerMaterialVisuals,
   registeredIconUrls,
+  forgetIconUrl,
   resolveMaterialVisual,
   type MaterialVisual,
 } from './material-visuals';

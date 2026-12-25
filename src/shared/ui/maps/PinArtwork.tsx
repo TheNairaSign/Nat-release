@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 import Svg, {
   Circle,
@@ -107,6 +108,7 @@ export function PinArtwork({
   /** A remote URS icon arrives after the first draw: the map image is redrawn then. */
   onGlyphLoad?: () => void;
 }) {
+  const [brokenIcon, setBrokenIcon] = useState<string | null>(null);
   const bleed = pinBleed(spec);
   const W = spec.width + bleed * 2;
   const H = spec.height + bleed * 2;
@@ -208,11 +210,15 @@ export function PinArtwork({
       >
         {spec.event ? (
           <HarvestGlyph size={spec.glyphSize} color={spec.glyphColor} />
-        ) : spec.iconUrl ? (
+        ) : spec.iconUrl && brokenIcon !== spec.iconUrl ? (
           <Image
             testID="where-pin-urs-icon"
             source={{ uri: spec.iconUrl }}
             onLoad={onGlyphLoad}
+            onError={() => {
+              setBrokenIcon(spec.iconUrl);
+              onGlyphLoad?.();
+            }}
             style={{ width: spec.glyphSize, height: spec.glyphSize, tintColor: spec.glyphColor }}
             resizeMode="contain"
           />
