@@ -162,55 +162,81 @@ export function CampaignsScreen() {
                 borderColor: ui.cardBorder,
               }}
             >
-              <View>
-                <Image
-                  source={{
-                    uri:
-                      item.imageUrl ||
-                      'https://via.placeholder.com/300x150?text=Event',
-                  }}
-                  style={{ height: 160, width: '100%' }}
-                />
-                {/* web: absolute top-2 left-2 bg-white p-2 rounded-full */}
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 8,
-                    left: 8,
-                    padding: 8,
-                    borderRadius: theme.radius.pill,
-                    backgroundColor: '#ffffff',
-                  }}
-                >
-                  <CampaignMaterialIcon materialType={materialType} />
-                </View>
-                {isUrgentCampaign(item.startDate) ? (
-                  // web: absolute top-2 right-2 bg-red-100 text-red-800 pill
+              {item.imageUrl ? (
+                <View>
+                  <Image
+                    source={{ uri: item.imageUrl }}
+                    style={{ height: 160, width: '100%' }}
+                  />
+                  {/* web: absolute top-2 left-2 bg-white p-2 rounded-full */}
                   <View
                     style={{
                       position: 'absolute',
                       top: 8,
-                      right: 8,
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
+                      left: 8,
+                      padding: 8,
                       borderRadius: theme.radius.pill,
-                      backgroundColor: '#FEE2E2',
+                      backgroundColor: '#ffffff',
                     }}
                   >
-                    <Text
+                    <CampaignMaterialIcon materialType={materialType} />
+                  </View>
+                  {isUrgentCampaign(item.startDate) ? (
+                    // web: absolute top-2 right-2 bg-red-100 text-red-800 pill
+                    <View
                       style={{
-                        fontSize: 12,
-                        fontFamily: theme.font.medium,
-                        color: '#991B1B',
+                        position: 'absolute',
+                        top: 8,
+                        right: 8,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: theme.radius.pill,
+                        backgroundColor: '#FEE2E2',
                       }}
                     >
-                      Urgent
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontFamily: theme.font.medium,
+                          color: '#991B1B',
+                        }}
+                      >
+                        Urgent
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
 
               <View style={{ padding: 16 }}>
+                {!item.imageUrl ? (
+                  <View
+                    testID={`campaign-noimage-${item.id}`}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}
+                  >
+                    <CampaignMaterialIcon materialType={materialType} />
+                    {isUrgentCampaign(item.startDate) ? (
+                      <View
+                        style={{
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: theme.radius.pill,
+                          backgroundColor: '#FEE2E2',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontFamily: theme.font.medium,
+                            color: '#991B1B',
+                          }}
+                        >
+                          Urgent
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
                 <View
                   testID={`campaign-phase-${phase}`}
                   style={{
@@ -250,10 +276,10 @@ export function CampaignsScreen() {
                       paddingHorizontal: 8,
                       paddingVertical: 4,
                       borderRadius: theme.radius.pill,
-                      backgroundColor: '#F3F4F6',
+                      backgroundColor: '#D1FF52',
                     }}
                   >
-                    <Text style={{ fontSize: 12, color: theme.color.text }}>
+                    <Text style={{ fontSize: 12, fontFamily: theme.font.semibold, color: '#1E0D2A' }}>
                       {capitalizeChip(materialType)}
                     </Text>
                   </View>

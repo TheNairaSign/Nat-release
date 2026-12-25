@@ -34,6 +34,16 @@ describe('CampaignsScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/where?focus=events&eventId=e1');
   });
 
+  it('shows no placeholder picture for an event without one, as web does', async () => {
+    const withPicture = [{ ...EVENTS[0], image: { url: 'https://example.com/bikes.jpg' } }, EVENTS[1]];
+    await renderWithProviders(<CampaignsScreen />, {
+      ports: { http: { request: async () => ({ status: 200, body: { data: withPicture } }) } },
+    });
+    await waitFor(() => expect(screen.getByText('Bottle drive')).toBeTruthy());
+    expect(screen.queryByTestId('campaign-noimage-e1')).toBeNull();
+    expect(screen.getByTestId('campaign-noimage-e2')).toBeTruthy();
+  });
+
   it('shows progress only for an event with a goal', async () => {
     await renderWithProviders(<CampaignsScreen />, { ports: { http } });
     await waitFor(() => expect(screen.getByText('Bottle drive')).toBeTruthy());
