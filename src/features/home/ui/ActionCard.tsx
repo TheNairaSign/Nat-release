@@ -98,7 +98,7 @@ export function ActionCardShell({
       >
         {title}
       </Text>
-      <View style={{ marginTop: CHIPS_TOP, height: 32, width: '100%' }}>{chips}</View>
+      <View style={{ marginTop: CHIPS_TOP, minHeight: 32, width: '100%', justifyContent: 'center' }}>{chips}</View>
       {buttons}
     </View>
   );

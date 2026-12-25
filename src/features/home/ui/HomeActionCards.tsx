@@ -43,8 +43,6 @@ export function HomeActionCards({
   onAskAboutGroceries,
   onShareGroceries,
   onStartScanning,
-  town = null,
-  onOpenTown,
   binsTown = null,
   binTips = [],
   onToggleBinTip,
@@ -65,9 +63,6 @@ export function HomeActionCards({
   onAskAboutGroceries: (items: GroceryItem[]) => void;
   onShareGroceries?: (items: GroceryItem[]) => void;
   onStartScanning: () => void;
-  /** The town this member subscribed to on its map link; its card leads (Dec 10). */
-  town?: { id: string; name: string } | null;
-  onOpenTown?: (town: { id: string; name: string }) => void;
   binsTown?: MyTown | null;
   binTips?: SavedBinTip[];
   onToggleBinTip?: (tip: SavedBinTip) => void;
@@ -157,8 +152,8 @@ export function HomeActionCards({
     </ChipRow>
   ) : (
     // Nothing scanned yet (or a guest): point them at the scanner.
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)' }}>
+    <View style={{ minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+      <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)', textAlign: 'center' }}>
         {groceries === null && !guest
           ? 'Checking your groceries…'
           : guest
@@ -211,31 +206,6 @@ export function HomeActionCards({
     />
   );
 
-  const townCard = town ? (
-    <ActionCardShell
-      key="town"
-      testID="home-card-town"
-      bg={ACTION_CARD_BG.town}
-      centered
-      greeting="Your town"
-      title={town.name}
-      chips={
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 15, lineHeight: 19, color: 'rgba(26,26,26,0.75)' }}>
-            Drop-off points and waste events near you
-          </Text>
-        </View>
-      }
-      buttons={
-        <ActionCardButtons
-          onAskDiva={() => onAskHowTo(`What can I recycle in ${town.name}?`)}
-          secondaryLabel="Town map"
-          onSecondary={() => onOpenTown?.(town)}
-        />
-      }
-    />
-  ) : null;
-
   const ordered =
     expiring || outsideCoverage ? [groceryCard, disposeCard] : [disposeCard, groceryCard];
   const binsCard = binsTown ? (
@@ -249,7 +219,7 @@ export function HomeActionCards({
       onOpenBin={(binId) => onOpenTownBin?.(binsTown, binId)}
     />
   ) : null;
-  const cards = binsCard ? [...ordered, binsCard] : townCard ? [townCard, ...ordered] : ordered;
+  const cards = binsCard ? [...ordered, binsCard] : ordered;
 
   // Full-bleed, as the prototype: cards 6.6% in, 17pt apart, the next one peeking at
   // the right (9.2%); each card is 84.2% of the screen. Room under them for the

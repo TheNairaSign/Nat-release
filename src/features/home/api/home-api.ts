@@ -35,22 +35,6 @@ export type HomeProfile = {
   ready: boolean;
 };
 
-export type PublicTown = { id: string; name: string };
-
-export const publicTownsQueryKey = ['home', 'towns'] as const;
-
-/** The towns with a NatCycle map, to name the one a member subscribed to. */
-export async function fetchPublicTowns(http: HttpClient): Promise<PublicTown[]> {
-  const response = await http.request({ path: '/municipal/public/towns', method: 'GET' });
-  if (response.status < 200 || response.status >= 300) return [];
-  const towns = (unwrapDataObject(response.body) as { towns?: unknown } | null)?.towns;
-  if (!Array.isArray(towns)) return [];
-  return towns.flatMap((t): PublicTown[] => {
-    const row = t as { id?: unknown; name?: unknown };
-    return typeof row.id === 'string' && typeof row.name === 'string' ? [{ id: row.id, name: row.name }] : [];
-  });
-}
-
 export const homeProfileQueryKey = ['home', 'profile'] as const;
 export const homeMaterialsQueryKey = ['home', 'materials'] as const;
 

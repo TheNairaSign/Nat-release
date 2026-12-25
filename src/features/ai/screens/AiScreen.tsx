@@ -49,7 +49,6 @@ import { GuestSignInModal, useSession } from '@/features/auth';
 import { allowanceQueryKey } from '@/features/tokens';
 import { useQuery, useQueryClient } from '@/shared/api';
 import { fetchMyTown, myTownQueryKey } from '@/shared/api/my-town';
-import { useDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, KeyboardAvoider, Text } from '@/shared/ui';
@@ -219,14 +218,13 @@ export function AiScreen({
       };
     },
   });
-  const developer = useDeveloperMode();
   const townId = signedIn ? (profileQuery.data?.townId ?? null) : null;
   const myTownQuery = useQuery({
     queryKey: myTownQueryKey(townId),
     queryFn: () => fetchMyTown(http, townId, () => location.getCurrentPosition()),
-    enabled: developer.on && (!signedIn || profileQuery.isSuccess),
+    enabled: !signedIn || profileQuery.isSuccess,
   });
-  const myTown = developer.on ? (myTownQuery.data ?? null) : null;
+  const myTown = myTownQuery.data ?? null;
   const saved = useSavedItems(signedIn);
   const [savedOpen, setSavedOpen] = useState(false);
   function toggleSave(guidance: DiversionGuidance) {

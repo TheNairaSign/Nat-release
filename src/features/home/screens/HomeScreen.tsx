@@ -24,12 +24,10 @@ import {
   fetchDisposeChips,
   fetchEventsThisWeek,
   fetchHomeProfile,
-  fetchPublicTowns,
   homeEventsQueryKey,
   homeGroceriesQueryKey,
   homeMaterialsQueryKey,
   homeProfileQueryKey,
-  publicTownsQueryKey,
   requestHomeOtp,
 } from '../api/home-api';
 import { AskDivaBox } from '../ui/AskDivaBox';
@@ -162,19 +160,13 @@ export function HomeScreen({
   const profile = profileQuery.data;
   // The town they subscribed to on its map link, by name (Dec 10 meeting).
   const townId = guest ? null : (profile?.townId ?? null);
-  const townsQuery = useQuery({
-    queryKey: publicTownsQueryKey,
-    queryFn: () => fetchPublicTowns(http),
-    enabled: Boolean(townId),
-  });
-  const myTown = townId ? (townsQuery.data ?? []).find((t) => t.id === townId) ?? null : null;
   const binsTownQuery = useQuery({
     queryKey: myTownQueryKey(townId),
     queryFn: () => fetchMyTown(http, townId, () => location.getCurrentPosition()),
-    enabled: developer.on && (guest || profileQuery.isSuccess),
+    enabled: guest || profileQuery.isSuccess,
   });
-  const binsTown = developer.on ? (binsTownQuery.data ?? null) : null;
-  const saved = useSavedItems(!guest, developer.on);
+  const binsTown = binsTownQuery.data ?? null;
+  const saved = useSavedItems(!guest);
   const binTips = saved.tips;
 
   async function toggleBinTip(tip: SavedBinTip) {
@@ -249,7 +241,6 @@ export function HomeScreen({
           openDivaWith(buildFoodCardOpening(items));
           navigation.navigate('/ai');
         }}
-        town={developer.on ? null : myTown}
         binsTown={binsTown}
         binTips={binTips}
         onToggleBinTip={(tip) => void toggleBinTip(tip)}
@@ -263,8 +254,6 @@ export function HomeScreen({
           navigation.navigate(guest ? '/guest/town-bins' : '/town-bins');
         }}
         onOpenTownBin={(town, binId) => analytics.track('town_bin_open', { binId, townId: town.id })}
-        // Where narrowed to the town's own places and events.
-        onOpenTown={(town) => navigation.navigate(`/where?organization=${encodeURIComponent(town.name)}`)}
         // Guests can scan too; the scanner asks them to sign up afterwards.
         onStartScanning={() => navigation.navigate(guest ? '/guest/ai/grocery' : '/ai/grocery')}
       />
