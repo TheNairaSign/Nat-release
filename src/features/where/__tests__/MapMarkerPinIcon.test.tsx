@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { MarkerSpec } from '@/core/where';
-import { MapMarkerPin } from '@/features/where/ui/MapMarkerPin';
+import { MapMarkerPin } from '../ui/MapMarkerPin';
 
 const spec = {
   shape: 'squircle',
