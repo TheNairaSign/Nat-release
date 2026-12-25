@@ -1,3 +1,4 @@
+import { assertOk } from '@/shared/api/errors';
 import { unwrapDataObject } from '@/shared/api/unwrap';
 import type { HttpClient } from '@/shared/ports/http';
 
@@ -90,6 +91,19 @@ export async function updateProfileUser(
     unwrapDataObject(response.body) ??
       (response.body as Record<string, unknown>),
   );
+}
+
+/** The word the server asks for before it deletes anything. */
+export const DELETE_ACCOUNT_WORD = 'DELETE';
+
+/** DELETE /profile: the signed-in person's own account, for good. Throws when refused. */
+export async function deleteAccount(http: HttpClient): Promise<void> {
+  const response = await http.request({
+    path: '/profile',
+    method: 'DELETE',
+    body: { confirm: DELETE_ACCOUNT_WORD },
+  });
+  assertOk(response.status, response.body);
 }
 
 export async function updateProfilePhoto(

@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 
+import { PENDING_DROPOFF_KEY } from '@/core/dropoff';
 import type { Session } from '@/core/session';
-import { SESSION_TOKEN_KEY, SESSION_USER_KEY } from '@/shared/config/constants';
+import {
+  SAVED_LOGIN_KEY,
+  SESSION_TOKEN_KEY,
+  SESSION_USER_KEY,
+} from '@/shared/config/constants';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { create } from '@/shared/state';
 
@@ -41,7 +46,7 @@ export function useHydrateSession(): void {
 }
 
 export function useSession() {
-  const { secureStore } = usePorts();
+  const { kv, secureStore } = usePorts();
   const session = useSessionStore((s) => s.session);
   const hydrated = useSessionStore((s) => s.hydrated);
   const setSession = useSessionStore((s) => s.setSession);
@@ -57,5 +62,19 @@ export function useSession() {
     setSession(next);
   }
 
-  return { session, hydrated, persist };
+  /**
+   * After the account is deleted: signs out and drops the remembered login too, which
+   * a normal sign-out keeps. One failed removal never stops the others.
+   */
+  async function forget() {
+    await Promise.allSettled([
+      secureStore.remove(SESSION_TOKEN_KEY),
+      secureStore.remove(SESSION_USER_KEY),
+      secureStore.remove(SAVED_LOGIN_KEY),
+      kv.remove(PENDING_DROPOFF_KEY),
+    ]);
+    setSession(null);
+  }
+
+  return { session, hydrated, persist, forget };
 }

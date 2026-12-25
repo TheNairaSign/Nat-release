@@ -23,7 +23,7 @@ import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { ChromeScreen, Text, ThingsMatchMark } from '@/shared/ui';
 import { ChevronGlyph } from '@/shared/ui/icons/glyphs';
-import { BasketGlyph } from '@/shared/ui/icons/groceryGlyphs';
+import { BasketGlyph, TrashGlyph } from '@/shared/ui/icons/groceryGlyphs';
 import {
   BoltGlyph,
   BullhornGlyph,
@@ -81,6 +81,7 @@ export function ProfileScreen() {
   const taps = useRef({ count: 0, last: 0 });
   const [developerNote, setDeveloperNote] = useState<string | null>(null);
   const tapVersion = () => {
+    if (!developer.available) return;
     const now = Date.now();
     const run = now - taps.current.last < 1500 ? taps.current.count + 1 : 1;
     taps.current = { count: run, last: now };
@@ -371,7 +372,7 @@ export function ProfileScreen() {
         onPress={() => {
           void persist(null).then(() => navigation.replace('/sign-in'));
         }}
-        style={{ ...settingsRow(theme), marginBottom: 16 }}
+        style={settingsRow(theme)}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ ...iconWell, backgroundColor: '#fef2f2' }}>
@@ -385,6 +386,28 @@ export function ProfileScreen() {
             }}
           >
             Logout
+          </Text>
+        </View>
+        <ChevronGlyph color="#fca5a5" size={14} direction="right" />
+      </Pressable>
+      <Pressable
+        testID="profile-delete-account"
+        accessibilityRole="button"
+        onPress={() => navigation.navigate('/profile/delete-account')}
+        style={{ ...settingsRow(theme), marginBottom: 16 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ ...iconWell, backgroundColor: '#fef2f2' }}>
+            <TrashGlyph color="#ef4444" size={18} />
+          </View>
+          <Text
+            style={{
+              fontFamily: theme.font.semibold,
+              fontSize: 15,
+              color: '#ef4444',
+            }}
+          >
+            Delete Account
           </Text>
         </View>
         <ChevronGlyph color="#fca5a5" size={14} direction="right" />

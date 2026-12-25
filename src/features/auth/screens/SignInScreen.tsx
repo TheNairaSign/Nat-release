@@ -20,17 +20,16 @@ import {
   ThingsMatchLink,
 } from '../ui';
 import { readHttpErrorMessage } from '@/shared/api/errors';
+import { SAVED_LOGIN_KEY } from '@/shared/config/constants';
 import { usePorts } from '@/shared/hooks/use-ports';
 import { useTheme } from '@/shared/theme';
 import { BrandIllustration, BrandLogo, Text } from '@/shared/ui';
 
 /**
- * The last email sign-in, filled in next time: the email always, the password too when
+ * SAVED_LOGIN_KEY: the last email sign-in, filled in next time: the email always, the password too when
  * "Remember me" was on. Kept in SecureStore (the phone's keychain), as the session is:
  * Android's own password manager didn't offer to save it (Bamidele, Dec 6).
  */
-const SAVED_LOGIN_KEY = 'auth.saved-login';
-
 type SavedLogin = { email: string; password?: string };
 
 function readSavedLogin(raw: string | null): SavedLogin | null {

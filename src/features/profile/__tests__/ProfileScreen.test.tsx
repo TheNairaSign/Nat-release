@@ -1,7 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { ProfileScreen } from '@/features/profile';
-import { resetDeveloperMode } from '@/shared/hooks/use-developer-mode';
+import { createMemoryStore } from '@/shared/adapters/key-value-store.memory';
+import { createFeatureFlags } from '@/shared/config/feature-flags';
+import { DEVELOPER_MODE_KEY, resetDeveloperMode } from '@/shared/hooks/use-developer-mode';
 import { renderWithProviders } from '@/test/render';
 
 function httpForProfile() {
@@ -54,6 +56,8 @@ describe('ProfileScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/dropoff/all');
     await fireEvent.press(screen.getByTestId('profile-impact'));
     expect(navigate).toHaveBeenCalledWith('/impact');
+    await fireEvent.press(screen.getByTestId('profile-delete-account'));
+    expect(navigate).toHaveBeenCalledWith('/profile/delete-account');
   });
 
   it('shows tokens used on the CU card, and no NatPoints or Rewards', async () => {
@@ -89,6 +93,20 @@ describe('ProfileScreen', () => {
     await waitFor(() => expect(screen.getByTestId('profile-friends')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('profile-friends'));
     expect(navigate).toHaveBeenCalledWith('/friends');
+    resetDeveloperMode();
+  });
+
+  it('has no developer mode in a store build, even on a phone that had it on', async () => {
+    resetDeveloperMode();
+    const kv = createMemoryStore();
+    await kv.set(DEVELOPER_MODE_KEY, true);
+    await renderWithProviders(<ProfileScreen />, {
+      ports: { http: httpForProfile(), kv, flags: createFeatureFlags({ developerMode: false }) },
+    });
+    await waitFor(() => expect(screen.getByTestId('profile-version')).toBeTruthy());
+    for (let i = 0; i < 7; i += 1) await fireEvent.press(screen.getByTestId('profile-version'));
+    expect(screen.queryByTestId('profile-friends')).toBeNull();
+    expect(screen.queryByTestId('profile-developer-note')).toBeNull();
     resetDeveloperMode();
   });
 });
