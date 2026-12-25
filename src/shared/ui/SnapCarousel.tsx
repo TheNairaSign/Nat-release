@@ -57,9 +57,16 @@ export function SnapCarousel({
     scrollRef.current?.scrollTo({ x: activeIndex * interval, animated: true });
   }, [activeIndex, interval]);
 
+  const settle = (x: number) => {
+    if (interval <= 0) return;
+    const next = Math.min(children.length - 1, Math.max(0, Math.round(x / interval)));
+    if (next !== activeIndex) onActiveIndexChange(next);
+  };
+
   return (
     <ScrollView
       ref={scrollRef}
+      testID="snap-carousel"
       horizontal
       scrollEnabled={scrollEnabled}
       showsHorizontalScrollIndicator={false}
@@ -73,11 +80,10 @@ export function SnapCarousel({
         // Trailing room so the final card can still snap flush.
         paddingRight: padRight ?? padLeft,
       }}
-      onMomentumScrollEnd={(event) => {
-        if (interval <= 0) return;
-        const next = Math.round(event.nativeEvent.contentOffset.x / interval);
-        if (next !== activeIndex) onActiveIndexChange(next);
+      onScrollEndDrag={(event) => {
+        if (Math.abs(event.nativeEvent.velocity?.x ?? 0) < 0.05) settle(event.nativeEvent.contentOffset.x);
       }}
+      onMomentumScrollEnd={(event) => settle(event.nativeEvent.contentOffset.x)}
     >
       {children.map((child, index) => (
         <View
