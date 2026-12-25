@@ -230,6 +230,9 @@ export function ActionCardButtons({
         {secondaryIcon}
         <Text
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          maxFontSizeMultiplier={1}
           style={{
             fontSize: onShare || (!secondaryIcon && secondaryLabel.length > 11) ? 15 : 16,
             fontFamily: theme.font.medium,
