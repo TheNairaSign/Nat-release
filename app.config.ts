@@ -97,7 +97,9 @@ export default function createConfig(_ctx: ConfigContext): ExpoConfig {
       // The Grocery Manager and SnapDivert viewfinders, and voice answers. These need a
       // development build (`pnpm start:dev` with the dev client), not Expo Go.
       'expo-camera',
-      'expo-audio',
+      // Sound only plays while the app is open. Left on (the default), Play wants a
+      // foreground service declaration and iOS gets a background audio mode, both unused.
+      ['expo-audio', { enableBackgroundPlayback: false }],
       'expo-speech-recognition',
       [
         'expo-notifications',
