@@ -29,7 +29,8 @@ const variants = {
     slug: 'natcycle',
     scheme: 'natcycle',
     bundleIdentifier: 'com.natcycle.app',
-    package: 'com.natcycle.app',
+    // Not the iOS id: another app in the Play Console account already holds com.natcycle.app.
+    package: 'com.natcycle.natcycle',
   },
 } as const;
 

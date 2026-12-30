@@ -6,7 +6,7 @@ Scaffold requested with `/mobile-scaffold`. Intake was not answered question-by-
 
 ## Decision
 
-- Name/slug: Natcycle / `natcycle`. Bundle ID `com.natcycle.app` with `.dev` / `.preview` suffixes.
+- Name/slug: Natcycle / `natcycle`. Bundle ID `com.natcycle.app` with `.dev` / `.preview` suffixes. Production Android is `com.natcycle.natcycle` (`com.natcycle.app` is taken by another app in the Play Console account).
 - Auth: email+password shell against a stub that falls back if the live API is down.
 - Backend: REST + typed client against the existing Natcycle server.
 - Offline: cached reads, online writes.
